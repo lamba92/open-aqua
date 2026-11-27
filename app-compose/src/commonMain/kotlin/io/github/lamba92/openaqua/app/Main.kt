@@ -6,8 +6,6 @@ import io.github.lamba92.openaqua.app.instance.acquireOrNotify
 import io.github.lamba92.openaqua.app.platform.initGraphicsEnvironment
 import org.kodein.di.DI
 
-fun main(args: Array<String>) = runOpenAquaApp(args = args)
-
 fun runOpenAquaApp(
     vararg overrideModules: DI.Module,
     args: Array<String> = emptyArray(),

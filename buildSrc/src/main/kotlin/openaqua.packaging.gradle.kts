@@ -198,6 +198,7 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                         include("data.kres", "*.dll")
                                     }
                                     dependsOn(releaseExecutable.linkTaskProvider)
+                                    dependsOn(tasks.matching { it.name == "provisionLibhwmonDllReleaseExecutable" })
                                     dependsOn("packageReleaseComposeResources$capitalizedTarget")
                                 }
 

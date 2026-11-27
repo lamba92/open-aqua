@@ -1,8 +1,12 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
+import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
+
 plugins {
     id("openaqua.convention.multiplatform")
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose.multiplatform)
     id("com.bitsycore.compose-desktop-native.bridge")
+    id("openaqua.libhwmon")
 }
 
 kotlin {
@@ -17,7 +21,14 @@ kotlin {
         }
     }
     linuxArm64()
-    mingwX64()
+    mingwX64 {
+        binaries
+            .withType<Executable>()
+            .matching { it !is TestExecutable }
+            .configureEach {
+                linkerOpts("-Wl,--subsystem,windows")
+            }
+    }
 }
 
 compose.desktop {

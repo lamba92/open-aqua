@@ -1,5 +1,6 @@
 plugins {
     openaqua.convention.multiplatform
+    openaqua.libhwmon
 }
 
 kotlin {

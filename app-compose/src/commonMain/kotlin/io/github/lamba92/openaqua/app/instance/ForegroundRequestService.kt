@@ -85,7 +85,13 @@ fun acquireFileState(
     return AcquisitionResult.Failure
 }
 
+fun releaseAppInstanceLock() {
+    appInstanceLock?.release()
+    appInstanceLock = null
+}
+
 fun acquireOrNotify() {
+    if (appInstanceLock != null) return
     val defaultAppDir = BaseAppDataDir.default()
     when (val result = acquireFileState(defaultAppDir.lockFile.path, defaultAppDir.portFile.path)) {
         is AcquisitionResult.AppAlreadyOpen -> notifyExistingInstance(result.port)
@@ -181,8 +187,7 @@ class ForegroundRequestService(
 
     override fun close() {
         runCatching { portFile.path.deleteIfExists() }
-        appInstanceLock?.release()
-        appInstanceLock = null
+        releaseAppInstanceLock()
     }
 }
 

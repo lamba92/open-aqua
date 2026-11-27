@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
@@ -9,13 +7,6 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
-    targets
-        .withType<KotlinNativeTarget>()
-        .all {
-            binaries.all {
-                linkerOpts("--threads=8")
-            }
-        }
 }
 
 ktlint {
