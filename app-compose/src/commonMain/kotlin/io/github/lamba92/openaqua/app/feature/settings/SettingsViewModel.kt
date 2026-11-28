@@ -5,8 +5,8 @@ import io.github.lamba92.openaqua.app.coroutine.LoggingScope
 import io.github.lamba92.openaqua.app.coroutine.getScope
 import io.github.lamba92.openaqua.app.model.BaseAppDataDir
 import io.github.lamba92.openaqua.app.mvi.MVIViewModel
-import io.github.lamba92.openaqua.app.permission.DevicePermissionService
-import io.github.lamba92.openaqua.app.permission.DevicePermissionState
+import io.github.lamba92.openaqua.app.permission.HardwareAccessService
+import io.github.lamba92.openaqua.app.permission.HardwareAccessState
 import io.github.lamba92.openaqua.app.repository.AppDataRepository
 import io.github.lamba92.openaqua.app.util.openUrlInBrowser
 import io.github.lamba92.openaqua.kotlinx.io.exists
@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class SettingsViewModel(
     private val appDataRepository: AppDataRepository,
-    private val permissionService: DevicePermissionService,
+    private val hardwareAccessService: HardwareAccessService,
     val baseAppDataDir: BaseAppDataDir,
     scopeProvider: CoroutineScopeProvider,
 ) : MVIViewModel<SettingsState, SettingsEvent, SettingsEffect> {
@@ -45,13 +45,13 @@ class SettingsViewModel(
 
         combine(
             readyFlow,
-            permissionService.state,
-        ) { ready, permissions ->
+            hardwareAccessService.state,
+        ) { ready, accessState ->
             state.update { current ->
                 when (current) {
                     SettingsState.Loading -> {
                         SettingsState.Ready(
-                            osSettings = permissions.toCurrentOSSettings(),
+                            osSettings = accessState.toCurrentOSSettings(),
                             storedData = ready.data,
                             dataFolderPath = baseAppDataDir.path.toString(),
                         )
@@ -60,7 +60,7 @@ class SettingsViewModel(
                     is SettingsState.Ready -> {
                         val isRemoving = (current.osSettings as? CurrentOSSettings.Linux)?.isRemovingPermissions ?: false
                         current.copy(
-                            osSettings = permissions.toCurrentOSSettings(isRemoving),
+                            osSettings = accessState.toCurrentOSSettings(isRemoving),
                             storedData = ready.data,
                         )
                     }
@@ -119,7 +119,7 @@ class SettingsViewModel(
                             current
                         }
                     }
-                    permissionService.removePermissions()
+                    hardwareAccessService.removeAccess()
                     delay(3.seconds)
                     state.update { current ->
                         if (current is SettingsState.Ready) {
@@ -180,7 +180,7 @@ class SettingsViewModel(
         }
 }
 
-private fun DevicePermissionState.toCurrentOSSettings(isRemovingPermissions: Boolean = false): CurrentOSSettings =
+private fun HardwareAccessState.toCurrentOSSettings(isRemovingPermissions: Boolean = false): CurrentOSSettings =
     when {
         io.github.lamba92.openaqua.app.platform.PlatformInfo.osName
             .contains("linux", ignoreCase = true) -> {

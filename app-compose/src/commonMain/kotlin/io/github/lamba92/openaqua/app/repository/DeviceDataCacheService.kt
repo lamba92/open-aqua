@@ -3,8 +3,8 @@ package io.github.lamba92.openaqua.app.repository
 import io.github.lamba92.openaqua.app.coroutine.CoroutineScopeProvider
 import io.github.lamba92.openaqua.app.coroutine.getLogger
 import io.github.lamba92.openaqua.app.coroutine.getScope
-import io.github.lamba92.openaqua.app.permission.DevicePermissionService
-import io.github.lamba92.openaqua.app.permission.DevicePermissionState
+import io.github.lamba92.openaqua.app.permission.HardwareAccessService
+import io.github.lamba92.openaqua.app.permission.HardwareAccessState
 import io.github.lamba92.openaqua.app.util.combineByKey
 import io.github.lamba92.openaqua.app.util.throttleLatest
 import io.github.lamba92.openaqua.model.device.DetectedHardwareDevice
@@ -13,6 +13,7 @@ import io.github.lamba92.openaqua.model.device.DeviceDescriptor
 import io.github.lamba92.openaqua.model.device.DeviceId
 import io.github.lamba92.openaqua.model.device.DeviceRegistry
 import io.github.lamba92.openaqua.model.device.DeviceTelemetry
+import io.github.lamba92.openaqua.model.device.FlashConfigRequest
 import io.github.lamba92.openaqua.model.device.descriptor
 import io.github.lamba92.openaqua.model.every
 import io.github.lamba92.openaqua.model.host.HostInfo
@@ -39,16 +40,22 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
+import org.kodein.di.DI
+import org.kodein.di.DIAware
+import org.kodein.di.instance
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class DeviceDataCacheService(
-    private val openAquaDeviceEngineApi: OpenAquaDeviceEngineApi,
-    private val openAquaHostEngineApi: OpenAquaHostEngineApi,
-    private val permissionService: DevicePermissionService,
-    coroutineScopeProvider: CoroutineScopeProvider,
+    override val di: DI,
     private val pollingIntervals: PollingIntervals = PollingIntervals.DEFAULT,
-) : OpenAquaDeviceFlasher by openAquaDeviceEngineApi {
+) : DIAware,
+    OpenAquaDeviceFlasher {
+    private val openAquaDeviceEngineApi: OpenAquaDeviceEngineApi by instance()
+    private val openAquaHostEngineApi: OpenAquaHostEngineApi by instance()
+    private val hardwareAccessService: HardwareAccessService by instance()
+    private val coroutineScopeProvider: CoroutineScopeProvider by instance()
+
     data class PollingIntervals(
         val deviceConfig: Duration = 2.seconds,
         val telemetry: Duration = 1.seconds,
@@ -59,6 +66,16 @@ class DeviceDataCacheService(
     }
 
     private val coroutineScope = coroutineScopeProvider.getScope()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun getRestartingHostFlow(): Flow<DeviceState.Host> =
+        hardwareAccessService
+            .state
+            .map { it is HardwareAccessState.Granted }
+            .distinctUntilChanged()
+            .flatMapLatest { granted ->
+                if (granted) getHostFlow() else flowOf(DeviceState.Host.Loading)
+            }
 
     private fun getHostFlow(): Flow<DeviceState.Host> =
         flow {
@@ -94,7 +111,7 @@ class DeviceDataCacheService(
 
     val state: StateFlow<List<DeviceState>> =
         combine(
-            getHostFlow(),
+            getRestartingHostFlow(),
             getRestartingDevicesFlow(),
         ) { host, aquaDevices ->
             listOf(host) + aquaDevices
@@ -107,13 +124,12 @@ class DeviceDataCacheService(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun getRestartingDevicesFlow(): Flow<List<DeviceState.Aqua>> =
-        permissionService
+        hardwareAccessService
             .state
-            .flatMapLatest { permState ->
-                when (permState) {
-                    is DevicePermissionState.Granted -> getDevicesFlow()
-                    else -> flowOf(emptyList())
-                }
+            .map { it is HardwareAccessState.Granted }
+            .distinctUntilChanged()
+            .flatMapLatest { granted ->
+                if (granted) getDevicesFlow() else flowOf(emptyList())
             }
 
     private fun getDevicesFlow(): Flow<List<DeviceState.Aqua>> =
@@ -150,8 +166,15 @@ class DeviceDataCacheService(
             list.filterIsInstance<DeviceState.Host>().firstOrNull()
         }
 
+    override suspend fun flashConfig(
+        deviceId: DeviceId,
+        config: FlashConfigRequest,
+    ): DeviceConfig = openAquaDeviceEngineApi.flashConfig(deviceId, config)
+
     suspend fun restoreHostFanDefaults() {
-        openAquaHostEngineApi.restoreFanDefaults()
+        if (hardwareAccessService.state.value is HardwareAccessState.Granted) {
+            openAquaHostEngineApi.restoreFanDefaults()
+        }
     }
 
     fun getAquaDeviceStateFlow(deviceId: DeviceId): Flow<DeviceState.Aqua> =

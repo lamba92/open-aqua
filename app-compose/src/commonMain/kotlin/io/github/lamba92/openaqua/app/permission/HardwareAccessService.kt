@@ -2,12 +2,12 @@ package io.github.lamba92.openaqua.app.permission
 
 import kotlinx.coroutines.flow.StateFlow
 
-interface DevicePermissionService {
-    val state: StateFlow<DevicePermissionState>
+interface HardwareAccessService {
+    val state: StateFlow<HardwareAccessState>
 
-    fun requestPermissions()
+    fun requestAccess()
 
-    fun removePermissions() {}
+    fun removeAccess() {}
 }
 
 val LINUX_UDEV_RULE_INSTALL_SCRIPT =
@@ -27,3 +27,6 @@ done"""
 
 val LINUX_UDEV_RULE_UNINSTALL_SCRIPT =
     "rm -f /etc/udev/rules.d/60-open-aqua.rules /etc/udev/rules.d/70-open-aqua.rules && udevadm control --reload-rules && udevadm trigger --action=change --subsystem-match=hidraw || true"
+
+const val WINDOWS_PAWNIO_INSTALL_COMMAND =
+    "winget install --id namazso.PawnIO --exact --silent --accept-package-agreements --accept-source-agreements"

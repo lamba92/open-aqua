@@ -106,10 +106,7 @@ val commonAppModule =
         bindSingleton { AppDataRepository(coroutineScopeProvider = instance(), baseAppDataDir = instance()) }
         bindSingleton {
             DeviceDataCacheService(
-                openAquaDeviceEngineApi = instance(),
-                openAquaHostEngineApi = instance(),
-                coroutineScopeProvider = instance(),
-                permissionService = instance(),
+                di = di,
             )
         }
         bindEagerSingleton {
@@ -130,14 +127,14 @@ val commonAppModule =
                 dataCacheService = instance(),
                 appDataRepository = instance(),
                 feederService = instance(),
-                permissionService = instance(),
+                hardwareAccessService = instance(),
                 updateService = instance(),
                 scopeProvider = instance(),
             )
         }
         bindSingleton {
             PermissionViewModel(
-                permissionService = instance(),
+                hardwareAccessService = instance(),
                 scopeProvider = instance(),
             )
         }
@@ -163,7 +160,7 @@ val commonAppModule =
         bindSingleton {
             SettingsViewModel(
                 appDataRepository = instance(),
-                permissionService = instance(),
+                hardwareAccessService = instance(),
                 scopeProvider = instance(),
                 baseAppDataDir = instance(),
             )

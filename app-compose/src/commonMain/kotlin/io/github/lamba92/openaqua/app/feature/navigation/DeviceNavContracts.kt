@@ -4,7 +4,6 @@ import io.github.lamba92.openaqua.app.feature.about.AboutTab
 import io.github.lamba92.openaqua.app.feature.device.common.CommonDeviceTab
 import io.github.lamba92.openaqua.app.feature.settings.SettingsTab
 import io.github.lamba92.openaqua.app.model.HostTab
-import io.github.lamba92.openaqua.app.permission.DevicePermissionState
 import io.github.lamba92.openaqua.app.repository.DeviceState
 import io.github.lamba92.openaqua.model.device.DeviceId
 import kotlinx.serialization.SerialName
@@ -14,10 +13,7 @@ import kotlin.jvm.JvmInline
 sealed interface NavigationTargets {
     data object Loading : NavigationTargets
 
-    @JvmInline
-    value class PermissionError(
-        val error: DevicePermissionState.Denied,
-    ) : NavigationTargets
+    data object PermissionError : NavigationTargets
 
     data class Ready(
         val host: DeviceState.Host = DeviceState.Host.Loading,

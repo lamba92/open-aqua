@@ -155,7 +155,7 @@ fun DeviceNavigationRailScaffold(
                     )
                 }
 
-                is NavigationTargets.PermissionError -> {
+                NavigationTargets.PermissionError -> {
                     DeviceNavigationWarningItem(
                         isSelected = state.selectedItem is DeviceNavState.SelectedItem.PermissionError,
                         onClick = { onEvent(DeviceNavEvent.SelectPermissionError) },

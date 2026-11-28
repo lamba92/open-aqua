@@ -1,13 +1,20 @@
 package io.github.lamba92.openaqua.app.di
 
-import io.github.lamba92.openaqua.app.permission.AlwaysGrantedDevicePermissionService
-import io.github.lamba92.openaqua.app.permission.DevicePermissionService
+import co.touchlab.kermit.Logger
+import io.github.lamba92.openaqua.app.permission.HardwareAccessService
+import io.github.lamba92.openaqua.app.permission.WindowsHardwareAccessService
 import org.kodein.di.DI
 import org.kodein.di.bindSingleton
+import org.kodein.di.instance
 
 val mingwAppModule =
     DI.Module("mingwAppModule") {
-        bindSingleton<DevicePermissionService> { AlwaysGrantedDevicePermissionService }
+        bindSingleton<HardwareAccessService> {
+            WindowsHardwareAccessService(
+                scopeProvider = instance(),
+                logger = instance<Logger>().withTag("WindowsHardwareAccessService"),
+            )
+        }
     }
 
 actual val platformAppModule: DI.Module = mingwAppModule

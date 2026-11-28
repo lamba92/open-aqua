@@ -5,10 +5,8 @@ import io.github.lamba92.openaqua.app.coroutine.LoggingScope
 import io.github.lamba92.openaqua.app.coroutine.getScope
 import io.github.lamba92.openaqua.app.mvi.MVIViewModel
 import io.github.lamba92.openaqua.app.mvi.viewModelLogger
-import io.github.lamba92.openaqua.app.permission.DevicePermissionService
-import io.github.lamba92.openaqua.app.permission.DevicePermissionState
+import io.github.lamba92.openaqua.app.permission.HardwareAccessService
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,10 +15,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
 
 class PermissionViewModel(
-    private val permissionService: DevicePermissionService,
+    private val hardwareAccessService: HardwareAccessService,
     scopeProvider: CoroutineScopeProvider,
 ) : MVIViewModel<PermissionState, PermissionEvent, PermissionEffect> {
     override val viewModelScope: LoggingScope = scopeProvider.getScope()
@@ -32,31 +29,22 @@ class PermissionViewModel(
         field = MutableSharedFlow()
 
     init {
-        permissionService.state
-            .onEach { permState ->
-                state.update {
-                    it.copy(
-                        permissionState = permState,
-                        isRequesting = if (permState is DevicePermissionState.Granted) false else it.isRequesting,
-                    )
-                }
+        hardwareAccessService
+            .state
+            .onEach { accessState ->
+                state.update { it.copy(permissionState = accessState) }
             }.launchIn(viewModelScope)
     }
 
     override fun onEvent(event: PermissionEvent): Job =
         viewModelScope.launch {
             when (event) {
-                PermissionEvent.RequestPermissions -> requestPermissions()
+                PermissionEvent.RequestPermissions -> requestAccess()
             }
         }
 
-    private fun requestPermissions() {
-        viewModelLogger.i { "Requesting device permissions" }
-        state.update { it.copy(isRequesting = true) }
-        permissionService.requestPermissions()
-        viewModelScope.launch {
-            delay(2.seconds)
-            state.update { it.copy(isRequesting = false) }
-        }
+    private fun requestAccess() {
+        viewModelLogger.i { "Requesting hardware access" }
+        hardwareAccessService.requestAccess()
     }
 }

@@ -414,15 +414,18 @@
     <string name="permission_dialog_linux_title">Permisos de dispositivo requeridos</string>
     <string name="permission_dialog_linux_desc">OpenAqua requiere permisos udev para comunicarse con dispositivos Aqua Computer a través de USB y hidraw. Instalar una regla udev en /etc/udev/rules.d/60-open-aqua.rules otorgará acceso a su cuenta de usuario sin requerir root.</string>
     <string name="permission_dialog_linux_install">Instalar</string>
-    <string name="permission_dialog_windows_title">Se requieren privilegios de administrador</string>
-    <string name="permission_dialog_windows_desc">La aplicación requiere privilegios de administrador.</string>
-    <string name="permission_dialog_windows_elevate">Elevar</string>
+    <string name="permission_dialog_windows_title">Controlador PawnIO requerido</string>
+    <string name="permission_dialog_windows_desc">OpenAqua requiere el controlador de kernel PawnIO para leer los sensores de hardware de la placa base y CPU en Windows. Instalarlo mediante winget habilita la monitorización completa de los sensores del host.</string>
+    <string name="permission_dialog_windows_install">Instalar</string>
     <string name="permission_dialog_cancel">Cancelar</string>
-    <string name="permission_loading_desc">Comprobando permisos del dispositivo...</string>
-    <string name="permission_warning_tooltip">Permisos de dispositivo no concedidos</string>
-    <string name="permission_installing">Aplicando permisos...</string>
+    <string name="permission_loading_desc">Comprobando acceso al hardware...</string>
+    <string name="permission_warning_tooltip">Requisitos de acceso al hardware no cumplidos</string>
+    <string name="permission_installing">Instalando...</string>
     <string name="permission_show_script">Mostrar script</string>
     <string name="permission_hide_script">Ocultar script</string>
+    <string name="permission_windows_error_winget_missing">No se encontró winget en este sistema. Instale el Instalador de aplicaciones de Windows o instale PawnIO manualmente e inténtelo de nuevo.</string>
+    <string name="permission_windows_error_reboot_required">La instalación de PawnIO requiere reiniciar el sistema para completarse.</string>
+    <string name="permission_windows_error_install_failed">No se pudo instalar PawnIO mediante winget. Consulte los registros de la aplicación para más detalles.</string>
     <!-- Linux Permissions Settings -->
     <string name="settings_linux_permissions_title">Permisos de dispositivo Linux</string>
     <string name="settings_linux_permissions_desc">Administrar las reglas udev necesarias para acceder a los dispositivos Aqua Computer sin privilegios de root</string>

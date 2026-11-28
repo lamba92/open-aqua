@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 
 package io.github.lamba92.openaqua.app.permission
 
@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.io.files.Path
 import platform.posix.access
 import platform.posix.system
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.time.Duration.Companion.seconds
 
 private fun checkDeviceNodesAccessible(nodes: List<Path>): Boolean =
@@ -49,22 +50,23 @@ private fun runElevatedUdevScript(
     return false
 }
 
-class LinuxDevicePermissionService(
+class LinuxHardwareAccessService(
     scopeProvider: CoroutineScopeProvider,
     private val logger: Logger,
-) : DevicePermissionService {
+) : HardwareAccessService {
     private val scope = scopeProvider.getScope()
+    private val isRunningElevatedScript = AtomicBoolean(false)
 
-    override val state: StateFlow<DevicePermissionState>
-        field = MutableStateFlow<DevicePermissionState>(DevicePermissionState.Initializing)
+    override val state: StateFlow<HardwareAccessState>
+        field = MutableStateFlow<HardwareAccessState>(HardwareAccessState.Initializing)
 
     init {
         scope.every(2.seconds) {
-            checkPermissionsInternal()
+            checkAccessInternal()
         }
     }
 
-    private fun checkPermissionsInternal() {
+    private fun checkAccessInternal(force: Boolean = false) {
         val ruleFile = Path("/etc/udev/rules.d/60-open-aqua.rules")
         val hasRule =
             ruleFile.exists() &&
@@ -73,24 +75,27 @@ class LinuxDevicePermissionService(
         val detectedAquaDevNodes = findAquaHidrawDeviceNodes()
         val newState =
             when {
-                !hasRule -> DevicePermissionState.Denied.LinuxUdevRulesMissing
+                !hasRule -> HardwareAccessState.Denied.LinuxUdevRulesMissing
                 detectedAquaDevNodes.isNotEmpty() -> checkDeviceNodesPermission(detectedAquaDevNodes)
-                else -> DevicePermissionState.Granted
+                else -> HardwareAccessState.Granted
             }
 
         state.update { current ->
+            if (!force && current is HardwareAccessState.Requesting) {
+                return@update current
+            }
             if (current != newState) {
-                logger.i { "Linux device permission state changed from $current to $newState" }
+                logger.i { "Linux hardware access state changed from $current to $newState" }
             }
             newState
         }
     }
 
-    private fun checkDeviceNodesPermission(nodes: List<Path>): DevicePermissionState =
+    private fun checkDeviceNodesPermission(nodes: List<Path>): HardwareAccessState =
         if (checkDeviceNodesAccessible(nodes)) {
-            DevicePermissionState.Granted
+            HardwareAccessState.Granted
         } else {
-            DevicePermissionState.Denied.LinuxUdevRulesMissing
+            HardwareAccessState.Denied.LinuxUdevRulesMissing
         }
 
     private fun findAquaHidrawDeviceNodes(): List<Path> {
@@ -128,23 +133,48 @@ class LinuxDevicePermissionService(
             DeviceRegistry.findByProductId(productId) != null
     }
 
-    override fun requestPermissions() {
-        executeElevatedScript(LINUX_UDEV_RULE_INSTALL_SCRIPT, "installation")
+    override fun requestAccess() {
+        executeElevatedScript(
+            script = LINUX_UDEV_RULE_INSTALL_SCRIPT,
+            actionName = "installation",
+            setRequestingState = true,
+        )
     }
 
-    override fun removePermissions() {
-        executeElevatedScript(LINUX_UDEV_RULE_UNINSTALL_SCRIPT, "removal")
+    override fun removeAccess() {
+        executeElevatedScript(
+            script = LINUX_UDEV_RULE_UNINSTALL_SCRIPT,
+            actionName = "removal",
+            setRequestingState = false,
+        )
     }
 
     private fun executeElevatedScript(
         script: String,
         actionName: String,
-    ) = scope.launch {
-        logger.i { "Attempting $actionName" }
-        val succeeded = runElevatedUdevScript(script, logger)
-        if (!succeeded) {
-            logger.w { "All $actionName attempts failed" }
+        setRequestingState: Boolean,
+    ) {
+        if (!isRunningElevatedScript.compareAndSet(expectedValue = false, newValue = true)) return
+        if (setRequestingState) {
+            state.update { current ->
+                if (current is HardwareAccessState.Denied.LinuxUdevRulesMissing) {
+                    HardwareAccessState.Requesting.LinuxUdevRules
+                } else {
+                    current
+                }
+            }
         }
-        checkPermissionsInternal()
+        scope.launch {
+            try {
+                logger.i { "Attempting $actionName" }
+                val succeeded = runElevatedUdevScript(script, logger)
+                if (!succeeded) {
+                    logger.w { "All $actionName attempts failed" }
+                }
+            } finally {
+                isRunningElevatedScript.store(false)
+                checkAccessInternal(force = true)
+            }
+        }
     }
 }

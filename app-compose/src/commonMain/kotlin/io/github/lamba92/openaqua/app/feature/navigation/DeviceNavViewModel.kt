@@ -11,8 +11,8 @@ import io.github.lamba92.openaqua.app.feature.settings.updates.UpdatesState
 import io.github.lamba92.openaqua.app.model.HostTab
 import io.github.lamba92.openaqua.app.mvi.MVIViewModel
 import io.github.lamba92.openaqua.app.mvi.viewModelLogger
-import io.github.lamba92.openaqua.app.permission.DevicePermissionService
-import io.github.lamba92.openaqua.app.permission.DevicePermissionState
+import io.github.lamba92.openaqua.app.permission.HardwareAccessService
+import io.github.lamba92.openaqua.app.permission.HardwareAccessState
 import io.github.lamba92.openaqua.app.repository.AppDataRepository
 import io.github.lamba92.openaqua.app.repository.DeviceDataCacheService
 import io.github.lamba92.openaqua.app.repository.DeviceState
@@ -40,7 +40,7 @@ class DeviceNavViewModel(
     private val dataCacheService: DeviceDataCacheService,
     private val appDataRepository: AppDataRepository,
     private val feederService: VirtualSensorFeederService,
-    private val permissionService: DevicePermissionService,
+    private val hardwareAccessService: HardwareAccessService,
     private val updateService: AppUpdateService,
     scopeProvider: CoroutineScopeProvider,
 ) : MVIViewModel<DeviceNavState, DeviceNavEvent, DeviceNavEffect> {
@@ -60,12 +60,12 @@ class DeviceNavViewModel(
 
     private fun observeNavigationState() {
         combine(
-            permissionService.state,
+            hardwareAccessService.state,
             dataCacheService.state,
             feederService.state,
             updateService.state,
-        ) { permState, deviceStates, feedErrors, updateState ->
-            val newTargets = resolveNavigationTargets(permState, deviceStates)
+        ) { accessState, deviceStates, feedErrors, updateState ->
+            val newTargets = resolveNavigationTargets(accessState, deviceStates)
 
             state.update { currentState ->
                 val newSelectedItem = resolveSelectedItem(newTargets, currentState.selectedItem)
@@ -80,19 +80,21 @@ class DeviceNavViewModel(
     }
 
     private fun resolveNavigationTargets(
-        permState: DevicePermissionState,
+        accessState: HardwareAccessState,
         deviceStates: List<DeviceState>,
     ): NavigationTargets =
-        when (permState) {
-            DevicePermissionState.Initializing -> {
+        when (accessState) {
+            HardwareAccessState.Initializing -> {
                 NavigationTargets.Loading
             }
 
-            is DevicePermissionState.Denied -> {
-                NavigationTargets.PermissionError(permState)
+            is HardwareAccessState.Denied,
+            is HardwareAccessState.Requesting,
+            -> {
+                NavigationTargets.PermissionError
             }
 
-            DevicePermissionState.Granted -> {
+            HardwareAccessState.Granted -> {
                 val host =
                     deviceStates.filterIsInstance<DeviceState.Host>().firstOrNull()
                         ?: DeviceState.Host.Loading
@@ -106,7 +108,7 @@ class DeviceNavViewModel(
         currentSelection: DeviceNavState.SelectedItem?,
     ): DeviceNavState.SelectedItem? =
         when (newTargets) {
-            is NavigationTargets.PermissionError -> {
+            NavigationTargets.PermissionError -> {
                 when (currentSelection) {
                     null,
                     is DeviceNavState.SelectedItem.Host,
