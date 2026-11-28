@@ -52,9 +52,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lamba92.openaqua.app.di.rememberInstance
+import io.github.lamba92.openaqua.app.feature.device.common.ChannelName
 import io.github.lamba92.openaqua.app.feature.device.fans.FanSelectionTile
 import io.github.lamba92.openaqua.app.model.HostFanConfig
 import io.github.lamba92.openaqua.app.model.SensorSource
@@ -63,7 +65,6 @@ import io.github.lamba92.openaqua.app.theme.CoolantTeal
 import io.github.lamba92.openaqua.app.theme.OpenAquaTheme
 import io.github.lamba92.openaqua.app.ui.components.ChannelDetailHeader
 import io.github.lamba92.openaqua.app.ui.components.ChannelPageScaffold
-import io.github.lamba92.openaqua.app.ui.components.ChannelSelectorSection
 import io.github.lamba92.openaqua.app.ui.components.MetricCard
 import io.github.lamba92.openaqua.app.ui.components.OpenAquaButton
 import io.github.lamba92.openaqua.app.ui.components.OpenAquaOutlinedButton
@@ -180,12 +181,19 @@ fun HostFansContent(
             }
         }
 
+    val fansByDevice =
+        remember(displayedFans) {
+            displayedFans.groupBy { it.deviceName }
+        }
+
     val selectedFan =
         displayedFans.firstOrNull { it.id == state.selectedFanId }
             ?: displayedFans.firstOrNull()
             ?: state.fans.firstOrNull()
 
     var renamingFan by remember { mutableStateOf<HostFanItem?>(null) }
+    val colors = OpenAquaTheme.colors
+    val metrics = OpenAquaTheme.metrics
 
     ChannelPageScaffold(
         title = stringResource(Res.string.host_fans_screen_title),
@@ -193,44 +201,79 @@ fun HostFansContent(
         modifier = modifier,
         scrollState = scrollState,
         selectorContent = {
-            ChannelSelectorSection(
-                title = stringResource(Res.string.host_fans_channels_header),
-                trailing =
-                    if (hiddenCount > 0) {
-                        {
-                            VisibilityFilterChip(
-                                hiddenCount = hiddenCount,
-                                showingAll = !state.hideDisconnectedFans,
-                                onClick = { onEvent(HostFansUiEvent.ToggleHideDisconnectedFans) },
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                content = {
-                    displayedFans.forEach { fan ->
-                        val name = fan.resolveName()
-                        val pinLabel = fan.deviceName.ifBlank { fan.id.value }
-                        val (rpm, pwmPercent) =
-                            when (val tel = fan.telemetry) {
-                                is HostFanTelemetry.Controllable -> tel.rpm to tel.pwmPercent
-                                is HostFanTelemetry.ReadOnly -> tel.rpm to null
-                                is HostFanTelemetry.Disconnected -> null to null
-                            }
-                        val hasPending = state.isFanModified(fan)
-                        FanSelectionTile(
-                            name = name,
-                            pinLabel = pinLabel,
-                            rpm = rpm,
-                            pwmPercent = pwmPercent,
-                            selected = fan.id == selectedFan?.id,
-                            hasPendingChanges = hasPending,
-                            onClick = { onEvent(HostFansUiEvent.SelectFan(fan.id)) },
-                            onDoubleClick = { renamingFan = fan },
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = metrics.spacingXxl),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.host_fans_channels_header),
+                    color = colors.primary,
+                    fontSize = metrics.channelSelectionTile.badgeTextSize,
+                    lineHeight = metrics.channelSelectionTile.badgeLineHeight,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
+                )
+                if (hiddenCount > 0) {
+                    VisibilityFilterChip(
+                        hiddenCount = hiddenCount,
+                        showingAll = !state.hideDisconnectedFans,
+                        onClick = { onEvent(HostFansUiEvent.ToggleHideDisconnectedFans) },
+                    )
+                }
+            }
+
+            fansByDevice.forEach { (deviceName, deviceFans) ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(metrics.spacingSm),
+                ) {
+                    if (deviceName.isNotBlank()) {
+                        Text(
+                            text = deviceName,
+                            color = colors.textSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = metrics.spacingXxl),
                         )
                     }
-                },
-            )
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = metrics.spacingXxl),
+                        horizontalArrangement = Arrangement.spacedBy(metrics.spacingMd),
+                        verticalArrangement = Arrangement.spacedBy(metrics.spacingMd),
+                    ) {
+                        deviceFans.forEach { fan ->
+                            val name = fan.resolveName()
+                            val pinLabel =
+                                if (fan.customName is ChannelName.Custom) {
+                                    fan.defaultName
+                                } else {
+                                    null
+                                }
+                            val (rpm, pwmPercent) =
+                                when (val tel = fan.telemetry) {
+                                    is HostFanTelemetry.Controllable -> tel.rpm to tel.pwmPercent
+                                    is HostFanTelemetry.ReadOnly -> tel.rpm to null
+                                    is HostFanTelemetry.Disconnected -> null to null
+                                }
+                            val hasPending = state.isFanModified(fan)
+                            FanSelectionTile(
+                                name = name,
+                                pinLabel = pinLabel,
+                                rpm = rpm,
+                                pwmPercent = pwmPercent,
+                                selected = fan.id == selectedFan?.id,
+                                hasPendingChanges = hasPending,
+                                onClick = { onEvent(HostFansUiEvent.SelectFan(fan.id)) },
+                                onDoubleClick = { renamingFan = fan },
+                            )
+                        }
+                    }
+                }
+            }
         },
         detailContent = {
             if (displayedFans.isEmpty()) {

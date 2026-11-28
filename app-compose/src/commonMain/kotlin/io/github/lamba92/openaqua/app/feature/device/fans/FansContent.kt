@@ -327,11 +327,11 @@ fun FansPageScaffold(
 @Composable
 fun FanSelectionTile(
     name: String,
-    pinLabel: String,
     rpm: Int?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pinLabel: String? = null,
     icon: Painter = painterResource(Res.drawable.ic_fan),
     pwmPercent: Double?,
     hasPendingChanges: Boolean = false,
