@@ -1,11 +1,15 @@
 import io.github.lamba92.gradle.plugins.packaging.GeneratePackagingFilesTask
 import io.github.lamba92.gradle.plugins.packaging.InstallAppImageTask
 import io.github.lamba92.gradle.plugins.packaging.PackageAppImageTask
+import io.github.lamba92.gradle.plugins.packaging.PackageMsiTask
 import io.github.lamba92.gradle.plugins.packaging.PackageMsixTask
 import io.github.lamba92.gradle.plugins.packaging.PublishReleaseArtifactsTask
 import io.github.lamba92.gradle.plugins.platform.Arch
 import io.github.lamba92.gradle.plugins.platform.Os
 import io.github.lamba92.gradle.plugins.platform.toOsAndArch
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.model.ObjectFactory
 import org.gradle.api.tasks.bundling.Compression
 import org.gradle.api.tasks.bundling.Tar
 import org.gradle.api.tasks.bundling.Zip
@@ -14,6 +18,25 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.KonanTarget
+import javax.inject.Inject
+
+abstract class OpenAquaPackagingExtension
+    @Inject
+    constructor(
+        objects: ObjectFactory,
+    ) {
+        val metadataFile: RegularFileProperty = objects.fileProperty()
+        val icon512: RegularFileProperty = objects.fileProperty()
+        val icon192: RegularFileProperty = objects.fileProperty()
+        val iconSvg: RegularFileProperty = objects.fileProperty()
+        val iconIco: RegularFileProperty = objects.fileProperty()
+        val releasesDir: DirectoryProperty = objects.directoryProperty()
+    }
+
+val packagingExtension = extensions.create<OpenAquaPackagingExtension>("openAquaPackaging")
+packagingExtension.metadataFile.convention(layout.projectDirectory.file("packaging/metadata.json"))
+packagingExtension.icon512.convention(layout.projectDirectory.file("src/commonMain/composeResources/drawable/ic_app_icon.png"))
+packagingExtension.releasesDir.convention(layout.buildDirectory.dir("releases"))
 
 val releasePackageVersion =
     provider {
@@ -23,15 +46,10 @@ val releasePackageVersion =
             .substringBefore("-")
     }
 
-val rootMetadataFile = rootProject.file("packaging/metadata.json")
-val rootIcon512 = rootProject.file("assets/generated/icon-512.png")
-val rootIcon192 = rootProject.file("assets/generated/icon-192.png")
-val rootIconSvg = rootProject.file("assets/generated/app-icon-squircle.svg")
-
 val release =
     tasks.register("release") {
         group = "distribution"
-        description = "Publishes all built desktop release packages to root build/releases"
+        description = "Publishes all built desktop release packages to build/releases"
     }
 
 val generatePackagingFiles =
@@ -56,6 +74,12 @@ val packageReleaseMsix =
     tasks.register("packageReleaseMsix") {
         group = "distribution"
         description = "Packages the Windows release distribution into a .msix package"
+    }
+
+val packageReleaseMsi =
+    tasks.register("packageReleaseMsi") {
+        group = "distribution"
+        description = "Packages the Windows release distribution into a .msi installer"
     }
 
 // Common generated packaging dir for CI scripts compatibility
@@ -99,11 +123,16 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                             filePermissions { unix("rwxr-xr-x") }
                                         }
                                         from(layout.buildDirectory.dir("bin/$targetName/releaseExecutable")) {
-                                            include("data.kres")
+                                            include("data.kres", "icudtl.dat")
                                         }
                                     }
                                     dependsOn(releaseExecutable.linkTaskProvider)
                                     dependsOn("packageReleaseComposeResources$capitalizedTarget")
+                                    dependsOn(
+                                        tasks.matching {
+                                            it.name.startsWith("provisionSkiko") && it.name.endsWith("Release$capitalizedTarget")
+                                        },
+                                    )
                                 }
 
                             val packageTarGz =
@@ -128,10 +157,10 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
 
                             val genPackaging =
                                 tasks.register<GeneratePackagingFilesTask>("generatePackagingFiles$capitalizedTarget") {
-                                    metadataFile = rootMetadataFile
+                                    metadataFile.convention(packagingExtension.metadataFile)
+                                    icon512.convention(packagingExtension.icon512)
                                     version = releasePackageVersion
                                     targetOs = Os.LINUX
-                                    rootProjectDir = rootProject.layout.projectDirectory
                                     tarballArchive = packageTarGz.flatMap { it.archiveFile }
                                     outputDir = commonGeneratedPackagingDir
                                     dependsOn(packageTarGz)
@@ -144,9 +173,9 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                     targetArch = arch
                                     appDistributable = distributableDir
                                     packagingDir = genPackaging.flatMap { it.outputDir }.map { it.dir("appimage") }
-                                    icon512 = rootIcon512
-                                    icon192 = rootIcon192
-                                    iconSvg = rootIconSvg
+                                    icon512.convention(packagingExtension.icon512)
+                                    icon192.convention(packagingExtension.icon192)
+                                    iconSvg.convention(packagingExtension.iconSvg)
                                     outputAppImage =
                                         layout.buildDirectory.file(
                                             releasePackageVersion.map { ver ->
@@ -162,19 +191,19 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                     appImageFile = packageAppImageTask.flatMap { it.outputAppImage }
                                     desktopFile =
                                         genPackaging.flatMap { it.outputDir }.map { it.file("appimage/open-aqua.desktop") }
-                                    icon512 = rootIcon512
-                                    iconSvg = rootIconSvg
+                                    icon512.convention(packagingExtension.icon512)
+                                    iconSvg.convention(packagingExtension.iconSvg)
                                 }
 
                             val releaseTarget =
                                 tasks.register<PublishReleaseArtifactsTask>("release$capitalizedTarget") {
                                     group = "distribution"
-                                    description = "Publishes desktop packages for $targetName to root build/releases"
+                                    description = "Publishes desktop packages for $targetName to build/releases"
                                     releaseFiles.from(packageTarGz.flatMap { it.archiveFile })
                                     if (OperatingSystem.current().isLinux && Arch.current() == arch) {
                                         releaseFiles.from(packageAppImageTask.flatMap { it.outputAppImage })
                                     }
-                                    destinationDir = rootProject.layout.buildDirectory.dir("releases")
+                                    destinationDir.convention(packagingExtension.releasesDir)
                                 }
 
                             if (OperatingSystem.current().isLinux && Arch.current() == arch) {
@@ -195,10 +224,15 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                         rename { "open-aqua.exe" }
                                     }
                                     from(layout.buildDirectory.dir("bin/$targetName/releaseExecutable")) {
-                                        include("data.kres", "*.dll")
+                                        include("data.kres", "icudtl.dat", "*.dll")
                                     }
                                     dependsOn(releaseExecutable.linkTaskProvider)
                                     dependsOn(tasks.matching { it.name == "provisionLibhwmonDllReleaseExecutable" })
+                                    dependsOn(
+                                        tasks.matching {
+                                            it.name.startsWith("provisionSkiko") && it.name.endsWith("Release$capitalizedTarget")
+                                        },
+                                    )
                                     dependsOn("packageReleaseComposeResources$capitalizedTarget")
                                 }
 
@@ -217,10 +251,10 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
 
                             val genPackagingMingw =
                                 tasks.register<GeneratePackagingFilesTask>("generatePackagingFiles$capitalizedTarget") {
-                                    metadataFile = rootMetadataFile
+                                    metadataFile.convention(packagingExtension.metadataFile)
+                                    icon512.convention(packagingExtension.icon512)
                                     version = releasePackageVersion
                                     targetOs = Os.WINDOWS
-                                    rootProjectDir = rootProject.layout.projectDirectory
                                     outputDir = commonGeneratedPackagingDir
                                 }
 
@@ -238,20 +272,38 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                         )
                                 }
 
+                            val packageMsiTask =
+                                tasks.register<PackageMsiTask>("packageReleaseMsi$capitalizedTarget") {
+                                    dependsOn(prepareDistributableMingw)
+                                    metadataFile.convention(packagingExtension.metadataFile)
+                                    version = releasePackageVersion
+                                    appDistributable = layout.buildDirectory.dir("distributions/$targetName/open-aqua")
+                                    iconIco.convention(packagingExtension.iconIco)
+                                    outputMsi =
+                                        layout.buildDirectory.file(
+                                            releasePackageVersion.map { ver ->
+                                                "binaries/msi/open-aqua-$ver-windows-$archSuffix.msi"
+                                            },
+                                        )
+                                    wixToolDir = layout.buildDirectory.dir("tmp/wix/tool/$archSuffix")
+                                }
+
                             val releaseMingw =
                                 tasks.register<PublishReleaseArtifactsTask>("release$capitalizedTarget") {
                                     group = "distribution"
-                                    description = "Publishes desktop packages for $targetName to root build/releases"
+                                    description = "Publishes desktop packages for $targetName to build/releases"
                                     releaseFiles.from(packageZip.flatMap { it.archiveFile })
                                     if (OperatingSystem.current().isWindows) {
                                         releaseFiles.from(packageMsixTask.flatMap { it.outputMsix })
+                                        releaseFiles.from(packageMsiTask.flatMap { it.outputMsi })
                                     }
-                                    destinationDir = rootProject.layout.buildDirectory.dir("releases")
+                                    destinationDir.convention(packagingExtension.releasesDir)
                                 }
 
                             if (OperatingSystem.current().isWindows) {
                                 generatePackagingFiles.configure { dependsOn(genPackagingMingw) }
                                 packageReleaseMsix.configure { dependsOn(packageMsixTask) }
+                                packageReleaseMsi.configure { dependsOn(packageMsiTask) }
                                 release.configure { dependsOn(releaseMingw) }
                             }
                         }

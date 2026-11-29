@@ -1,6 +1,7 @@
 plugins {
     openaqua.convention.jvm
     application
+    openaqua.assets.producer
 }
 
 application {

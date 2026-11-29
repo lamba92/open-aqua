@@ -66,5 +66,8 @@
     "publisher": "CN=CAEB9266-6FCE-4D3D-99CE-6D18212C1392",
     "publisherDisplayName": "Lamberto Basti",
     "storeId": "9MZT3W68T48F"
+  },
+  "msi": {
+    "upgradeCode": "7E3A6C8B-4B9E-4F1D-9D38-2C4B7E8A5C10"
   }
 }

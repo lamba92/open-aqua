@@ -151,13 +151,13 @@ data class AppxCapability(
 fun generateMsixFiles(
     metadata: AppMetadata,
     outputDir: Path,
-    rootDir: Path,
+    icon512File: Path?,
     version: String,
 ) {
     val msixDir = (outputDir / "msix").createDirectories()
     val msixFile = msixDir / "AppxManifest.xml"
     msixFile.writeText(generateAppxManifest(metadata, version))
-    generateMsixAssets(rootDir, msixDir)
+    generateMsixAssets(icon512File, msixDir)
 }
 
 fun generateAppxManifest(
@@ -221,38 +221,71 @@ fun generateAppxManifest(
 }
 
 fun generateMsixAssets(
-    rootDir: Path,
+    icon512File: Path?,
     msixDir: Path,
 ) {
-    val iconSrc = rootDir / "assets/generated/icon-512.png"
+    val iconSrc = icon512File ?: return
     if (!iconSrc.exists()) return
     val assetsDir = (msixDir / "Assets").createDirectories()
     val srcImage = iconSrc.inputStream().use { ImageIO.read(it) } ?: return
 
-    fun saveResized(
+    fun downscaleStepwise(
+        image: BufferedImage,
         targetW: Int,
         targetH: Int,
-        fileName: String,
-    ) {
-        val target = BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_ARGB)
-        val g = target.createGraphics()
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+    ): BufferedImage {
+        var current = image
+        while (current.width / 2 >= targetW && current.height / 2 >= targetH) {
+            val nextW = (current.width / 2).coerceAtLeast(targetW)
+            val nextH = (current.height / 2).coerceAtLeast(targetH)
+            val step = BufferedImage(nextW, nextH, BufferedImage.TYPE_INT_ARGB)
+            val g = step.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.drawImage(current, 0, 0, nextW, nextH, null)
+            g.dispose()
+            current = step
+        }
+        if (current.width == targetW && current.height == targetH) {
+            return current
+        }
+        val finalImg = BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_ARGB)
+        val g = finalImg.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        val scale = minOf(targetW.toDouble() / srcImage.width, targetH.toDouble() / srcImage.height)
-        val w = (srcImage.width * scale).toInt()
-        val h = (srcImage.height * scale).toInt()
-        val x = (targetW - w) / 2
-        val y = (targetH - h) / 2
-        g.drawImage(srcImage, x, y, w, h, null)
+        g.drawImage(current, 0, 0, targetW, targetH, null)
         g.dispose()
+        return finalImg
+    }
+
+    fun saveHighRes(
+        canvasW: Int,
+        canvasH: Int,
+        fileName: String,
+    ) {
+        val scale = minOf(canvasW.toDouble() / srcImage.width, canvasH.toDouble() / srcImage.height)
+        val fittedW = (srcImage.width * scale).toInt().coerceAtLeast(1)
+        val fittedH = (srcImage.height * scale).toInt().coerceAtLeast(1)
+        val resized = downscaleStepwise(srcImage, fittedW, fittedH)
+        val outImage =
+            if (fittedW == canvasW && fittedH == canvasH) {
+                resized
+            } else {
+                BufferedImage(canvasW, canvasH, BufferedImage.TYPE_INT_ARGB).also { canvas ->
+                    val g = canvas.createGraphics()
+                    g.drawImage(resized, (canvasW - fittedW) / 2, (canvasH - fittedH) / 2, null)
+                    g.dispose()
+                }
+            }
         (assetsDir / fileName).outputStream().use { out ->
-            ImageIO.write(target, "png", out)
+            ImageIO.write(outImage, "png", out)
         }
     }
 
-    saveResized(50, 50, "StoreLogo.png")
-    saveResized(150, 150, "Square150x150Logo.png")
-    saveResized(44, 44, "Square44x44Logo.png")
-    saveResized(310, 150, "Wide310x150Logo.png")
+    saveHighRes(200, 200, "StoreLogo.png")
+    saveHighRes(512, 512, "Square150x150Logo.png")
+    saveHighRes(256, 256, "Square44x44Logo.png")
+    saveHighRes(620, 300, "Wide310x150Logo.png")
 }

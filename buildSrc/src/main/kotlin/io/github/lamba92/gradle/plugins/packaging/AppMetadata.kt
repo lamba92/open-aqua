@@ -17,6 +17,7 @@ data class AppMetadata(
     val appstream: AppStream = AppStream(),
     val flatpak: Flatpak = Flatpak(),
     val msix: Msix = Msix(),
+    val msi: Msi = Msi(),
 ) {
     @Serializable
     data class Project(
@@ -53,6 +54,11 @@ data class AppMetadata(
         val publisher: String = "",
         val publisherDisplayName: String = "",
         val storeId: String = "",
+    )
+
+    @Serializable
+    data class Msi(
+        val upgradeCode: String = "",
     )
 
     @Serializable

@@ -2,11 +2,16 @@ plugins {
     openaqua.convention.native.app
     openaqua.buildinfo
     openaqua.localization
+    openaqua.assets.consumer
     openaqua.packaging
 }
 
 compose.resources {
     packageOfResClass = "open_aqua.app_compose.generated.resources"
+}
+
+dependencies {
+    brandAssets(projects.assets)
 }
 
 kotlin {
@@ -49,4 +54,11 @@ compose.desktop {
     native {
         entryPoint = "io.github.lamba92.openaqua.app.main"
     }
+}
+
+openAquaPackaging {
+    icon512 = brandAssetsConsumer.file("icon-512.png")
+    icon192 = brandAssetsConsumer.file("icon-192.png")
+    iconSvg = brandAssetsConsumer.file("app-icon-squircle.svg")
+    iconIco = brandAssetsConsumer.file("favicon.ico")
 }

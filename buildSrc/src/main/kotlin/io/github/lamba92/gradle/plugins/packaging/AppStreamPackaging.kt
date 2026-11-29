@@ -145,7 +145,7 @@ data class AppStreamReleaseDescription(
 fun generateMetadataFiles(
     metadata: AppMetadata,
     outputDir: Path,
-    rootDir: Path,
+    icon512File: Path?,
     version: String,
 ) {
     val metadataDir = (outputDir / "metadata").createDirectories()
@@ -172,9 +172,8 @@ fun generateMetadataFiles(
     udevFile.writeText(metadata.udevRule.trimIndent() + "\n")
 
     // 5. Copy 512px icon if present
-    val iconSrc = rootDir / "assets/generated/icon-512.png"
-    if (iconSrc.exists()) {
-        iconSrc.copyTo(metadataDir / "${metadata.iconName}.png", overwrite = true)
+    if (icon512File != null && icon512File.exists()) {
+        icon512File.copyTo(metadataDir / "${metadata.iconName}.png", overwrite = true)
     }
 }
 

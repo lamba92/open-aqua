@@ -6,7 +6,6 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
@@ -29,8 +28,9 @@ abstract class GeneratePackagingFilesTask : DefaultTask() {
     @get:Input
     abstract val targetOs: Property<Os>
 
-    @get:InputDirectory
-    abstract val rootProjectDir: DirectoryProperty
+    @get:InputFile
+    @get:Optional
+    abstract val icon512: RegularFileProperty
 
     @get:InputFile
     @get:Optional
@@ -52,7 +52,7 @@ abstract class GeneratePackagingFilesTask : DefaultTask() {
                 .asFile
                 .toPath()
                 .createDirectories()
-        val rootPath = rootProjectDir.get().asFile.toPath()
+        val icon512Path = icon512.orNull?.asFile?.toPath()
         val ver = version.get()
         val os = targetOs.get()
 
@@ -71,7 +71,7 @@ abstract class GeneratePackagingFilesTask : DefaultTask() {
 
         when (os) {
             Os.LINUX -> {
-                generateMetadataFiles(meta, outPath, rootPath, ver)
+                generateMetadataFiles(meta, outPath, icon512Path, ver)
                 generateFlatpakFiles(
                     metadata = meta,
                     outputDir = outPath,
@@ -88,7 +88,7 @@ abstract class GeneratePackagingFilesTask : DefaultTask() {
             }
 
             Os.WINDOWS -> {
-                generateMsixFiles(meta, outPath, rootPath, ver)
+                generateMsixFiles(meta, outPath, icon512Path, ver)
             }
 
             else -> {}
