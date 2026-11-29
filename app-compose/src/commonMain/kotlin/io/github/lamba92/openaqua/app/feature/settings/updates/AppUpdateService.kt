@@ -4,7 +4,6 @@ import io.github.lamba92.openaqua.app.build.OpenAquaBuildInfo
 import io.github.lamba92.openaqua.app.coroutine.CoroutineScopeProvider
 import io.github.lamba92.openaqua.app.coroutine.LoggingScope
 import io.github.lamba92.openaqua.app.coroutine.getScope
-import io.github.lamba92.openaqua.app.platform.platformHttpClientEngine
 import io.github.lamba92.openaqua.app.util.openUrlInBrowser
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -27,7 +26,7 @@ class AppUpdateService(
 ) : AutoCloseable {
     companion object {
         fun getDefaultClient() =
-            HttpClient(platformHttpClientEngine) {
+            HttpClient {
                 expectSuccess = false
                 install(ContentNegotiation) {
                     json(

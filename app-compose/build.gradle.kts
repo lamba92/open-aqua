@@ -24,7 +24,6 @@ kotlin {
             api(projects.util.kotlinxIo)
             api(libs.kotlinx.serialization.json)
             api(libs.ktor.client.content.negotiation)
-            api(libs.ktor.client.curl)
             api(libs.ktor.serialization.kotlinx.json)
             api(libs.ktor.server.cio)
             api(libs.ktor.server.content.negotiation)
@@ -33,6 +32,12 @@ kotlin {
             api(projects.coreTheme)
             api(projects.engine.engineDevice)
             api(projects.engine.engineHost)
+        }
+        linuxMain.dependencies {
+            api(libs.ktor.client.curl)
+        }
+        mingwMain.dependencies {
+            api(libs.ktor.client.winhttp)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
