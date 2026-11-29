@@ -70,6 +70,27 @@ data class AquaDeviceOption(
     val sensors: List<DeviceSensorOption>,
 )
 
+/**
+ * Flow sensor state shown on the Sensors screen.
+ *
+ * @property flowRateDlH Live flow rate in dL/h, or `null` when no signal is received.
+ * @property pulsesPerLiter Current calibration value stored on the device, or `null` when unavailable.
+ * @property isCalibratable Whether the device accepts a pulses-per-liter calibration write.
+ */
+data class FlowSensorItem(
+    val flowRateDlH: Int?,
+    val pulsesPerLiter: Int?,
+    val isCalibratable: Boolean,
+) {
+    val flowRateLh: Double?
+        get() = flowRateDlH?.let { it / 10.0 }
+
+    companion object {
+        /** Valid range of the 16-bit pulses-per-liter calibration register. */
+        val PULSES_RANGE: IntRange = 1..65535
+    }
+}
+
 sealed interface SensorsUiState {
     data object Loading : SensorsUiState
 
@@ -84,7 +105,17 @@ sealed interface SensorsUiState {
         val offsetDrafts: Map<Int, Double> = emptyMap(),
         val isFlashingOffset: Boolean = false,
         val isApplyingVirtualFeed: Boolean = false,
+        val flowSensor: FlowSensorItem? = null,
+        val isFlowSensorSelected: Boolean = false,
+        val flowPulsesDraft: Int? = null,
+        val isFlashingFlowPulses: Boolean = false,
     ) : SensorsUiState {
+        val isFlowPulsesModified: Boolean
+            get() = flowPulsesDraft != null && flowPulsesDraft != flowSensor?.pulsesPerLiter
+
+        val effectiveFlowPulses: Int?
+            get() = flowPulsesDraft ?: flowSensor?.pulsesPerLiter
+
         val selectedSensor: SensorItem?
             get() = sensors.firstOrNull { it.channel == selectedSensorChannel }
 
@@ -155,6 +186,17 @@ sealed interface SensorsUiEvent {
     value class DiscardOffsetDraft(
         val channel: Int,
     ) : SensorsUiEvent
+
+    data object SelectFlowSensor : SensorsUiEvent
+
+    @JvmInline
+    value class UpdateFlowPulsesDraft(
+        val pulsesPerLiter: Int,
+    ) : SensorsUiEvent
+
+    data object DiscardFlowPulsesDraft : SensorsUiEvent
+
+    data object FlashFlowPulses : SensorsUiEvent
 }
 
 sealed interface SensorsUiEffect

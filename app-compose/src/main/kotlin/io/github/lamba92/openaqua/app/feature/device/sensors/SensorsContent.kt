@@ -80,6 +80,7 @@ import io.github.lamba92.openaqua.model.device.tempCelsiusOrNull
 import open_aqua.app_compose.generated.resources.Res
 import open_aqua.app_compose.generated.resources.action_rename
 import open_aqua.app_compose.generated.resources.curve_action_discard
+import open_aqua.app_compose.generated.resources.flow_sensor_header
 import open_aqua.app_compose.generated.resources.ic_computer
 import open_aqua.app_compose.generated.resources.ic_device
 import open_aqua.app_compose.generated.resources.ic_edit
@@ -198,6 +199,9 @@ fun SensorsContent(
             displayedSensors.filter { it.telemetry.kind == SensorChannelKind.VIRTUAL }
         }
 
+    val flowSensor = state.flowSensor
+    val isFlowSelected = state.isFlowSensorSelected && flowSensor != null
+
     val selectedSensor =
         displayedSensors.firstOrNull { it.channel == state.selectedSensorChannel }
             ?: displayedSensors.firstOrNull()
@@ -224,11 +228,24 @@ fun SensorsContent(
             ) {
                 SensorSelectionTiles(
                     sensors = displayedPhysicalSensors,
-                    selectedChannel = selectedSensor?.channel,
+                    selectedChannel = if (isFlowSelected) null else selectedSensor?.channel,
                     isModified = state::isSensorModified,
                     onEvent = onEvent,
                     onStartRenaming = { renamingSensor = it },
                 )
+            }
+
+            if (flowSensor != null) {
+                ChannelSelectorSection(
+                    title = stringResource(Res.string.flow_sensor_header),
+                ) {
+                    FlowSensorSelectionTile(
+                        flowSensor = flowSensor,
+                        selected = isFlowSelected,
+                        hasPendingChanges = state.isFlowPulsesModified,
+                        onClick = { onEvent(SensorsUiEvent.SelectFlowSensor) },
+                    )
+                }
             }
 
             if (displayedVirtualSensors.isNotEmpty()) {
@@ -237,7 +254,7 @@ fun SensorsContent(
                 ) {
                     SensorSelectionTiles(
                         sensors = displayedVirtualSensors,
-                        selectedChannel = selectedSensor?.channel,
+                        selectedChannel = if (isFlowSelected) null else selectedSensor?.channel,
                         isModified = state::isSensorModified,
                         onEvent = onEvent,
                         onStartRenaming = { renamingSensor = it },
@@ -246,7 +263,13 @@ fun SensorsContent(
             }
         },
         detailContent = {
-            if (displayedSensors.isEmpty()) {
+            if (isFlowSelected && flowSensor != null) {
+                FlowSensorDetail(
+                    state = state,
+                    flowSensor = flowSensor,
+                    onEvent = onEvent,
+                )
+            } else if (displayedSensors.isEmpty()) {
                 VisibilityEmptyState(
                     message = stringResource(Res.string.visibility_no_sensors_visible),
                     onShowAll = { onEvent(SensorsUiEvent.ToggleShowAllSensors) },
