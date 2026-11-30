@@ -77,7 +77,7 @@ abstract class PackageMsixTask
 
             logger.lifecycle("Found MakeAppx at: ${makeAppxExe.absolutePath}")
 
-            // 4. Pack MSIX with /nv
+            // 4. Pack MSIX with MakeAppx semantic validation enabled
             val finalMsix = outputMsix.get().asFile
             finalMsix.parentFile.mkdirs()
             finalMsix.delete()
@@ -93,7 +93,6 @@ abstract class PackageMsixTask
                         targetStagingDir.absolutePath,
                         "/p",
                         finalMsix.absolutePath,
-                        "/nv",
                     )
                     standardOutput = stdoutStream
                     errorOutput = stderrStream

@@ -7,7 +7,6 @@ data class AppMetadata(
     val id: String,
     val name: String,
     val summary: String,
-    val comment: String,
     val executable: String,
     val mainClass: String,
     val iconName: String,
@@ -54,6 +53,7 @@ data class AppMetadata(
         val publisher: String = "",
         val publisherDisplayName: String = "",
         val storeId: String = "",
+        val languages: List<String> = listOf("en"),
     )
 
     @Serializable

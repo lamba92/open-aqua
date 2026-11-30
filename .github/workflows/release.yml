@@ -142,6 +142,12 @@ jobs:
     name: Publish to Microsoft Store
     needs: [create-release, release-windows]
     runs-on: windows-latest
+    env:
+      MICROSOFT_TENANT_ID: ${{ secrets.MICROSOFT_TENANT_ID }}
+      MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+      MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+      MICROSOFT_STORE_ID: ${{ secrets.MICROSOFT_STORE_ID }}
+      MICROSOFT_SELLER_ID: ${{ secrets.MICROSOFT_SELLER_ID || vars.MICROSOFT_SELLER_ID || '76376720' }}
     steps:
       - name: Download Windows Release Artifacts
         uses: actions/download-artifact@v4
@@ -153,30 +159,28 @@ jobs:
         if: env.MICROSOFT_CLIENT_SECRET != ''
         id: resolve_msix
         shell: pwsh
-        env:
-          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
         run: |
-          $deployDir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/msix-deploy" -Force
           $msix = Get-ChildItem "release-assets" -Filter "*.msix" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if (-not $msix) {
             throw "No MSIX package found in release-assets"
           }
-          Copy-Item $msix.FullName -Destination $deployDir.FullName
-          Write-Host "Resolved MSIX directory for deployment: $($deployDir.FullName) with package $($msix.Name)"
-          echo "msix_dir=$($deployDir.FullName)" >> $env:GITHUB_OUTPUT
+          Write-Host "Resolved MSIX package for deployment: $($msix.FullName)"
+          echo "msix_path=$($msix.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Setup Microsoft Store Developer CLI
+        if: env.MICROSOFT_CLIENT_SECRET != ''
+        uses: microsoft/microsoft-store-apppublisher@v1.4
 
       - name: Deploy to Microsoft Store
         if: env.MICROSOFT_CLIENT_SECRET != ''
-        continue-on-error: true
-        uses: isaacrlevin/windows-store-action@1.0
-        env:
-          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
-        with:
-          tenant-id: ${{ secrets.MICROSOFT_TENANT_ID }}
-          client-id: ${{ secrets.MICROSOFT_CLIENT_ID }}
-          client-secret: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
-          app-id: ${{ secrets.MICROSOFT_STORE_ID }}
-          package-path: ${{ steps.resolve_msix.outputs.msix_dir }}
+        shell: pwsh
+        run: |
+          msstore reconfigure `
+            --tenantId "$env:MICROSOFT_TENANT_ID" `
+            --sellerId "$env:MICROSOFT_SELLER_ID" `
+            --clientId "$env:MICROSOFT_CLIENT_ID" `
+            --clientSecret "$env:MICROSOFT_CLIENT_SECRET"
+          msstore publish "${{ steps.resolve_msix.outputs.msix_path }}" -id "$env:MICROSOFT_STORE_ID"
 
   publish-linux-stores:
     name: Publish to Linux Stores

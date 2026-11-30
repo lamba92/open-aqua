@@ -87,13 +87,13 @@ data class AppxTargetDeviceFamily(
 data class AppxResources(
     @XmlElement(true)
     @XmlSerialName("Resource", APPX_FOUNDATION_NS, "")
-    val resource: AppxResource = AppxResource(),
+    val resources: List<AppxResource> = listOf(AppxResource()),
 )
 
 @Serializable
 @XmlSerialName("Resource", APPX_FOUNDATION_NS, "")
 data class AppxResource(
-    val Language: String = "x-generate",
+    val Language: String = "en",
 )
 
 @Serializable
@@ -160,20 +160,40 @@ fun generateMsixFiles(
     generateMsixAssets(icon512File, msixDir)
 }
 
+fun toMsixVersion(version: String): String {
+    val clean = version.removePrefix("v").substringBefore("-")
+    val parts = clean.split(".").mapNotNull { it.trim().toIntOrNull() }
+    if (parts.isEmpty()) return "1.0.0.0"
+
+    if (parts.size >= 4 && parts[0] >= 2000) {
+        // Microsoft Store requires a 0 revision (Major.Minor.Build.0) and components in 0..65535.
+        // Map CalVer YYYY.MM.DD.HHMM -> YYYY.MM.minuteOfMonth.0 so versions remain strictly monotonic.
+        val major = parts[0].coerceIn(1, 65535)
+        val minor = parts[1].coerceIn(0, 65535)
+        val day = parts[2]
+        val hhmm = parts[3]
+        val build =
+            if (day in 1..31 && hhmm in 0..2359 && (hhmm % 100) < 60) {
+                (day - 1) * 1440 + (hhmm / 100) * 60 + (hhmm % 100)
+            } else {
+                day.coerceIn(0, 65535)
+            }
+        return "$major.$minor.$build.0"
+    }
+
+    val major = parts.getOrElse(0) { 1 }.coerceIn(1, 65535)
+    val minor = parts.getOrElse(1) { 0 }.coerceIn(0, 65535)
+    val build = parts.getOrElse(2) { 0 }.coerceIn(0, 65535)
+    return "$major.$minor.$build.0"
+}
+
 fun generateAppxManifest(
     metadata: AppMetadata,
     version: String,
 ): String {
-    val clean = version.removePrefix("v").substringBefore("-")
-    val parts = clean.split(".").mapNotNull { it.trim().toIntOrNull() }
-    val fourPartVersion =
-        when (parts.size) {
-            0 -> "1.0.0.0"
-            1 -> "${parts[0]}.0.0.0"
-            2 -> "${parts[0]}.${parts[1]}.0.0"
-            3 -> "${parts[0]}.${parts[1]}.${parts[2]}.0"
-            else -> parts.take(4).joinToString(".")
-        }
+    val fourPartVersion = toMsixVersion(version)
+    val languages = metadata.msix.languages.ifEmpty { listOf("en") }
+    val appId = metadata.name.filter { it.isLetterOrDigit() || it == '.' || it == '_' }.ifBlank { "App" }
 
     val pkg =
         AppxPackage(
@@ -191,12 +211,12 @@ fun generateAppxManifest(
                     logo = "Assets\\StoreLogo.png",
                 ),
             dependencies = AppxDependencies(),
-            resources = AppxResources(),
+            resources = AppxResources(resources = languages.map { AppxResource(Language = it) }),
             applications =
                 AppxApplications(
                     application =
                         AppxApplication(
-                            Id = metadata.name,
+                            Id = appId,
                             Executable = "${metadata.executable}.exe",
                             visualElements =
                                 AppxVisualElements(

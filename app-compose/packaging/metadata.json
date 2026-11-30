@@ -1,8 +1,7 @@
 {
   "id": "io.github.lamba92.openaqua",
-  "name": "OpenAqua",
+  "name": "Open Aqua",
   "summary": "Thermal management and telemetry suite for Aquacomputer devices",
-  "comment": "Thermal Management and Telemetry Suite for Aqua Computer Devices",
   "executable": "open-aqua",
   "mainClass": "io.github.lamba92.openaqua.app.MainKt",
   "iconName": "io.github.lamba92.openaqua",
@@ -65,7 +64,14 @@
     "identityName": "LambertoBasti.OpenAqua",
     "publisher": "CN=CAEB9266-6FCE-4D3D-99CE-6D18212C1392",
     "publisherDisplayName": "Lamberto Basti",
-    "storeId": "9MZT3W68T48F"
+    "storeId": "9MZT3W68T48F",
+    "languages": [
+      "en",
+      "de",
+      "es",
+      "fr",
+      "it"
+    ]
   },
   "msi": {
     "upgradeCode": "7E3A6C8B-4B9E-4F1D-9D38-2C4B7E8A5C10"

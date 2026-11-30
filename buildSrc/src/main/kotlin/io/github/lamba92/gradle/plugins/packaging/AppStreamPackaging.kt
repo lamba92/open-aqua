@@ -249,7 +249,7 @@ fun generateDesktopFile(
     """
     |[Desktop Entry]
     |Name=${metadata.name}
-    |Comment=${metadata.comment}
+    |Comment=${metadata.summary}
     |Exec=${metadata.executable} %U
     |Icon=$icon
     |Terminal=false
