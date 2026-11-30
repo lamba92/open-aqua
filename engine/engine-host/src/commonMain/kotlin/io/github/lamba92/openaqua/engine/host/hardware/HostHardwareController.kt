@@ -20,8 +20,4 @@ interface HostHardwareController {
     suspend fun restoreFanDefaults()
 }
 
-internal fun isControllableHostFanDisconnected(
-    rpm: Int?,
-    pwmPercent: Double,
-    isGpu: Boolean,
-): Boolean = rpm == null || (rpm <= 0 && (!isGpu || pwmPercent > 0.0))
+internal fun isHostFanDisconnected(rpm: Int?): Boolean = rpm == null || rpm <= 0

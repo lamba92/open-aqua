@@ -3,7 +3,7 @@
 package io.github.lamba92.openaqua.engine.host.linux.hardware
 
 import io.github.lamba92.openaqua.engine.host.hardware.HostHardwareController
-import io.github.lamba92.openaqua.engine.host.hardware.isControllableHostFanDisconnected
+import io.github.lamba92.openaqua.engine.host.hardware.isHostFanDisconnected
 import io.github.lamba92.openaqua.kotlinx.io.exists
 import io.github.lamba92.openaqua.kotlinx.io.listDirectory
 import io.github.lamba92.openaqua.kotlinx.io.readTextOrNull
@@ -337,9 +337,8 @@ private fun HostInfo.getTelemetry(nvidiaCapability: NvidiaCapability): HostTelem
 
     val fanReadings =
         devices.flatMap { device ->
-            val isGpu = device.type == HostDeviceType.GPU
             device.fans.map { fan ->
-                readFanTelemetry(fan, isGpu = isGpu)
+                readFanTelemetry(fan)
             }
         }
 
@@ -349,10 +348,7 @@ private fun HostInfo.getTelemetry(nvidiaCapability: NvidiaCapability): HostTelem
     )
 }
 
-private fun readFanTelemetry(
-    fan: HostFanDescriptor,
-    isGpu: Boolean,
-): HostFanTelemetry {
+private fun readFanTelemetry(fan: HostFanDescriptor): HostFanTelemetry {
     val parts = fan.id.value.split(":")
     if (parts.size != 2) return HostFanTelemetry.Disconnected(fan.id)
 
@@ -373,7 +369,7 @@ private fun readFanTelemetry(
             val enableMode = pwmEnablePath.readTextOrNull()?.trim()?.toIntOrNull()
             val isFollowingBiosCurve = enableMode == null || enableMode != PWM_MANUAL_MODE_INT
 
-            if (isControllableHostFanDisconnected(rpm = rpm, pwmPercent = pwmPercent, isGpu = isGpu)) {
+            if (isHostFanDisconnected(rpm)) {
                 HostFanTelemetry.Disconnected(id = fan.id)
             } else {
                 HostFanTelemetry.Controllable(
@@ -386,12 +382,12 @@ private fun readFanTelemetry(
         }
 
         is HostFanDescriptor.ReadOnly -> {
-            if (rpm == null || rpm <= 0) {
+            if (isHostFanDisconnected(rpm)) {
                 HostFanTelemetry.Disconnected(id = fan.id)
             } else {
                 HostFanTelemetry.ReadOnly(
                     id = fan.id,
-                    rpm = rpm,
+                    rpm = rpm!!,
                 )
             }
         }

@@ -10,7 +10,7 @@ import io.github.lamba92.libhwmon.SensorId
 import io.github.lamba92.libhwmon.SensorType
 import io.github.lamba92.libhwmon.TelemetrySnapshot
 import io.github.lamba92.openaqua.engine.host.hardware.HostHardwareController
-import io.github.lamba92.openaqua.engine.host.hardware.isControllableHostFanDisconnected
+import io.github.lamba92.openaqua.engine.host.hardware.isHostFanDisconnected
 import io.github.lamba92.openaqua.model.host.HostDevice
 import io.github.lamba92.openaqua.model.host.HostDeviceId
 import io.github.lamba92.openaqua.model.host.HostDeviceType
@@ -183,11 +183,8 @@ private fun collectTelemetry(
     hw: HardwareReading,
     sensorTelemetry: MutableList<HostSensorTelemetry>,
     fanTelemetry: MutableList<HostFanTelemetry>,
-    parentIsGpu: Boolean = false,
 ) {
     if (isAquaComputerDevice(hw.name, hw.id.value)) return
-
-    val isGpu = parentIsGpu || hw.type.toHostDeviceType() == HostDeviceType.GPU
 
     for (sensor in hw.sensors) {
         if (sensor.type != SensorType.TEMPERATURE) continue
@@ -222,7 +219,7 @@ private fun collectTelemetry(
             val pwmPercent = round(rawPwm.toDouble().coerceIn(0.0, 100.0) * 10.0) / 10.0
             val isFollowingBiosCurve = controlSensor.controlMode != ControlMode.SOFTWARE
 
-            if (isControllableHostFanDisconnected(rpm = rpm, pwmPercent = pwmPercent, isGpu = isGpu)) {
+            if (isHostFanDisconnected(rpm)) {
                 fanTelemetry.add(HostFanTelemetry.Disconnected(fanId))
             } else {
                 fanTelemetry.add(
@@ -236,16 +233,16 @@ private fun collectTelemetry(
             }
         } else if (fanSensor != null) {
             val fanId = HostFanId(fanSensor.id.value)
-            if (rpm == null || rpm <= 0) {
+            if (isHostFanDisconnected(rpm)) {
                 fanTelemetry.add(HostFanTelemetry.Disconnected(fanId))
             } else {
-                fanTelemetry.add(HostFanTelemetry.ReadOnly(fanId, rpm))
+                fanTelemetry.add(HostFanTelemetry.ReadOnly(fanId, rpm!!))
             }
         }
     }
 
     for (sub in hw.subHardware) {
-        collectTelemetry(sub, sensorTelemetry, fanTelemetry, parentIsGpu = isGpu)
+        collectTelemetry(sub, sensorTelemetry, fanTelemetry)
     }
 }
 

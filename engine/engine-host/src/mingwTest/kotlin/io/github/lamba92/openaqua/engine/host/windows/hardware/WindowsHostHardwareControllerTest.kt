@@ -75,7 +75,7 @@ class WindowsHostHardwareControllerTest {
     }
 
     @Test
-    fun zeroRpmMotherboardSuperIoFanIsDisconnectedWhileZeroRpmZeroPwmGpuFanStaysConnected() {
+    fun zeroRpmHostFansIncludingGpuAreDisconnectedAndSpinningFansStayControllable() {
         val snapshot =
             TelemetrySnapshot(
                 hardware =
@@ -160,6 +160,19 @@ class WindowsHostHardwareControllerTest {
                                         value = 40f,
                                         controlMode = ControlMode.SOFTWARE,
                                     ),
+                                    SensorReading(
+                                        id = SensorId("/gpu-nvidia/0/fan/2"),
+                                        name = "GPU Fan 3",
+                                        type = SensorType.FAN,
+                                        value = 1320f,
+                                    ),
+                                    SensorReading(
+                                        id = SensorId("/gpu-nvidia/0/control/2"),
+                                        name = "GPU Fan 3",
+                                        type = SensorType.CONTROL,
+                                        value = 50f,
+                                        controlMode = ControlMode.DEFAULT,
+                                    ),
                                 ),
                         ),
                         HardwareReading(
@@ -189,12 +202,14 @@ class WindowsHostHardwareControllerTest {
         assertEquals(false, chassis.isFollowingBiosCurve)
         assertIs<HostFanTelemetry.Disconnected>(fansById["/lpc/nct6798d/fan/2"])
 
-        val gpuZeroRpm = assertIs<HostFanTelemetry.Controllable>(fansById["/gpu-nvidia/0/fan/0"])
-        assertEquals(0, gpuZeroRpm.rpm)
-        assertEquals(0.0, gpuZeroRpm.pwmPercent)
-        assertEquals(true, gpuZeroRpm.isFollowingBiosCurve)
-
+        assertIs<HostFanTelemetry.Disconnected>(fansById["/gpu-nvidia/0/fan/0"])
         assertIs<HostFanTelemetry.Disconnected>(fansById["/gpu-nvidia/0/fan/1"])
+
+        val gpuSpinning = assertIs<HostFanTelemetry.Controllable>(fansById["/gpu-nvidia/0/fan/2"])
+        assertEquals(1320, gpuSpinning.rpm)
+        assertEquals(50.0, gpuSpinning.pwmPercent)
+        assertEquals(true, gpuSpinning.isFollowingBiosCurve)
+
         assertTrue("/aqua/octo/0/fan/0" !in fansById)
     }
 
