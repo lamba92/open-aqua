@@ -1,6 +1,7 @@
 package io.github.lamba92.openaqua.engine.host.hardware
 
 import io.github.lamba92.openaqua.model.host.HostFanControlRequest
+import io.github.lamba92.openaqua.model.host.HostFanId
 import io.github.lamba92.openaqua.model.host.HostInfo
 import io.github.lamba92.openaqua.model.host.HostTelemetry
 import kotlinx.coroutines.flow.Flow
@@ -14,5 +15,13 @@ interface HostHardwareController {
 
     suspend fun streamFanControl(requests: Flow<HostFanControlRequest>)
 
+    suspend fun restoreFanDefault(channel: HostFanId)
+
     suspend fun restoreFanDefaults()
 }
+
+internal fun isControllableHostFanDisconnected(
+    rpm: Int?,
+    pwmPercent: Double,
+    isGpu: Boolean,
+): Boolean = rpm == null || (rpm <= 0 && (!isGpu || pwmPercent > 0.0))

@@ -3,6 +3,7 @@
 package io.github.lamba92.openaqua.engine.host.linux.hardware
 
 import io.github.lamba92.openaqua.engine.host.hardware.HostHardwareController
+import io.github.lamba92.openaqua.engine.host.hardware.isControllableHostFanDisconnected
 import io.github.lamba92.openaqua.kotlinx.io.exists
 import io.github.lamba92.openaqua.kotlinx.io.listDirectory
 import io.github.lamba92.openaqua.kotlinx.io.readTextOrNull
@@ -278,8 +279,35 @@ class LinuxHostHardwareController(
         runCatching { pwmPath.writeText("$rawPwm\n") }
     }
 
+    override suspend fun restoreFanDefault(channel: HostFanId) {
+        val parts = channel.value.split(":")
+        if (parts.size != 2) return
+        val hwmonDir = parts[0]
+        val fanPrefix = parts[1]
+        val pwmIdx = fanPrefix.removePrefix(FAN_PREFIX).removePrefix(PWM_PREFIX)
+        val entry = Path(HWMON_BASE_PATH, hwmonDir)
+        val hwmonName = Path(entry, SYSFS_NAME).readTextOrNull()?.trim() ?: hwmonDir
+        val pwmEnablePath = Path(entry, "$PWM_PREFIX$pwmIdx$ENABLE_SUFFIX")
+        restorePwmEnableToDefault(pwmEnablePath, hwmonName)
+    }
+
     override suspend fun restoreFanDefaults() {
         restoreHostFanDefaults()
+    }
+}
+
+private fun restorePwmEnableToDefault(
+    pwmEnablePath: Path,
+    hwmonName: String,
+) {
+    val defaultAutoMode =
+        if (hwmonName.startsWith(NCT_CHIP_PREFIX)) PWM_AUTO_MODE_NCT else PWM_AUTO_MODE_DEFAULT
+    val currentMode = pwmEnablePath.readTextOrNull()?.trim()
+    if (currentMode == PWM_MANUAL_MODE_STRING) {
+        val result = runCatching { pwmEnablePath.writeText("$defaultAutoMode\n") }
+        if (result.isFailure && defaultAutoMode == PWM_AUTO_MODE_NCT) {
+            runCatching { pwmEnablePath.writeText("$PWM_AUTO_MODE_DEFAULT\n") }
+        }
     }
 }
 
@@ -288,19 +316,10 @@ fun restoreHostFanDefaults() {
         val hwmonName = Path(entry, SYSFS_NAME).readTextOrNull()?.trim() ?: continue
         if (isAquaComputerDevice(entry, hwmonName)) continue
 
-        val defaultAutoMode =
-            if (hwmonName.startsWith(NCT_CHIP_PREFIX)) PWM_AUTO_MODE_NCT else PWM_AUTO_MODE_DEFAULT
-
         for (file in entry.listDirectory()) {
             val fileName = file.name
             if (fileName.startsWith(PWM_PREFIX) && fileName.endsWith(ENABLE_SUFFIX)) {
-                val currentMode = file.readTextOrNull()?.trim()
-                if (currentMode == PWM_MANUAL_MODE_STRING) {
-                    val result = runCatching { file.writeText("$defaultAutoMode\n") }
-                    if (result.isFailure && defaultAutoMode == PWM_AUTO_MODE_NCT) {
-                        runCatching { file.writeText("$PWM_AUTO_MODE_DEFAULT\n") }
-                    }
-                }
+                restorePwmEnableToDefault(file, hwmonName)
             }
         }
     }
@@ -317,8 +336,11 @@ private fun HostInfo.getTelemetry(nvidiaCapability: NvidiaCapability): HostTelem
         }
 
     val fanReadings =
-        devices.flatMap { it.fans }.map { fan ->
-            readFanTelemetry(fan)
+        devices.flatMap { device ->
+            val isGpu = device.type == HostDeviceType.GPU
+            device.fans.map { fan ->
+                readFanTelemetry(fan, isGpu = isGpu)
+            }
         }
 
     return HostTelemetry(
@@ -327,7 +349,10 @@ private fun HostInfo.getTelemetry(nvidiaCapability: NvidiaCapability): HostTelem
     )
 }
 
-private fun readFanTelemetry(fan: HostFanDescriptor): HostFanTelemetry {
+private fun readFanTelemetry(
+    fan: HostFanDescriptor,
+    isGpu: Boolean,
+): HostFanTelemetry {
     val parts = fan.id.value.split(":")
     if (parts.size != 2) return HostFanTelemetry.Disconnected(fan.id)
 
@@ -348,13 +373,12 @@ private fun readFanTelemetry(fan: HostFanDescriptor): HostFanTelemetry {
             val enableMode = pwmEnablePath.readTextOrNull()?.trim()?.toIntOrNull()
             val isFollowingBiosCurve = enableMode == null || enableMode != PWM_MANUAL_MODE_INT
 
-            val isDisconnected = rpm == null || (rpm == 0 && pwmPercent > 0.0)
-            if (isDisconnected) {
+            if (isControllableHostFanDisconnected(rpm = rpm, pwmPercent = pwmPercent, isGpu = isGpu)) {
                 HostFanTelemetry.Disconnected(id = fan.id)
             } else {
                 HostFanTelemetry.Controllable(
                     id = fan.id,
-                    rpm = rpm,
+                    rpm = rpm!!,
                     pwmPercent = pwmPercent,
                     isFollowingBiosCurve = isFollowingBiosCurve,
                 )
@@ -362,7 +386,7 @@ private fun readFanTelemetry(fan: HostFanDescriptor): HostFanTelemetry {
         }
 
         is HostFanDescriptor.ReadOnly -> {
-            if (rpm == null || rpm == 0) {
+            if (rpm == null || rpm <= 0) {
                 HostFanTelemetry.Disconnected(id = fan.id)
             } else {
                 HostFanTelemetry.ReadOnly(

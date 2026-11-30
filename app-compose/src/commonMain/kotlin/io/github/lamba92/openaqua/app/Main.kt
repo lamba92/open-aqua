@@ -3,6 +3,7 @@ package io.github.lamba92.openaqua.app
 import com.compose.sdl.nativeComposeApp
 import io.github.lamba92.openaqua.app.di.rememberOpenAquaDI
 import io.github.lamba92.openaqua.app.instance.acquireOrNotify
+import io.github.lamba92.openaqua.app.platform.ensureSdlVideoInitialized
 import io.github.lamba92.openaqua.app.platform.initGraphicsEnvironment
 import org.kodein.di.DI
 
@@ -12,6 +13,7 @@ fun runOpenAquaApp(
 ) {
     initGraphicsEnvironment()
     acquireOrNotify()
+    ensureSdlVideoInitialized()
     nativeComposeApp {
         OpenAquaApp(
             di = rememberOpenAquaDI(overrideModules = overrideModules),

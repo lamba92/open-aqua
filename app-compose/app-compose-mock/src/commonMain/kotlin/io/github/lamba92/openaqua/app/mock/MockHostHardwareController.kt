@@ -179,9 +179,17 @@ object MockHostHardwareController : HostHardwareController {
         }
 
     override suspend fun streamFanControl(requests: Flow<HostFanControlRequest>) {
-        requests.collect { request ->
-            fanPwmLevels.update { it + (request.channel to request.pwmPercent) }
+        try {
+            requests.collect { request ->
+                fanPwmLevels.update { it + (request.channel to request.pwmPercent) }
+            }
+        } finally {
+            fanPwmLevels.value = emptyMap()
         }
+    }
+
+    override suspend fun restoreFanDefault(channel: HostFanId) {
+        fanPwmLevels.update { it - channel }
     }
 
     override suspend fun restoreFanDefaults() {

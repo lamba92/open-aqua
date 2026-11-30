@@ -186,4 +186,51 @@ object CurveMath {
         val newTMin = if (currentTMin >= newTMax) (newTMax - minGap).coerceAtLeast(minAllowed) else currentTMin
         return newTMin to newTMax
     }
+
+    /**
+     * Linearly interpolates the PWM duty cycle at [temp] from an ordered list of [points].
+     */
+    fun evaluateCurvePointsAt(
+        points: List<CurvePoint>,
+        temp: Double,
+    ): Double {
+        if (points.isEmpty()) return 0.0
+        val sorted = points.sortedBy { it.temp }
+        if (temp <= sorted.first().temp) return sorted.first().pwm
+        if (temp >= sorted.last().temp) return sorted.last().pwm
+
+        for (i in 0 until sorted.size - 1) {
+            val p1 = sorted[i]
+            val p2 = sorted[i + 1]
+            if (temp in p1.temp..p2.temp) {
+                val span = p2.temp - p1.temp
+                if (span <= 1e-6) return p1.pwm
+                val factor = (temp - p1.temp) / span
+                return p1.pwm + factor * (p2.pwm - p1.pwm)
+            }
+        }
+        return sorted.last().pwm
+    }
+
+    /**
+     * Evaluates the PWM duty cycle at [temp] for an auto-curve configuration.
+     */
+    fun evaluateAutoCurve(
+        tMin: Double,
+        tMax: Double,
+        pMin: Double,
+        pMax: Double,
+        shape: Double,
+        temp: Double,
+    ): Double {
+        val points =
+            generateCurve(
+                tMin = tMin,
+                tMax = tMax,
+                pMin = pMin,
+                pMax = pMax,
+                shape = shape,
+            )
+        return evaluateCurvePointsAt(points, temp).coerceIn(0.0, 100.0)
+    }
 }

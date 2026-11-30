@@ -5,11 +5,12 @@ import io.github.lamba92.libhwmon.HardwareDescriptor
 import io.github.lamba92.libhwmon.HardwareReading
 import io.github.lamba92.libhwmon.HardwareType
 import io.github.lamba92.libhwmon.HwmonClient
-import io.github.lamba92.libhwmon.HwmonConfig
+import io.github.lamba92.libhwmon.HwmonException
 import io.github.lamba92.libhwmon.SensorId
 import io.github.lamba92.libhwmon.SensorType
 import io.github.lamba92.libhwmon.TelemetrySnapshot
 import io.github.lamba92.openaqua.engine.host.hardware.HostHardwareController
+import io.github.lamba92.openaqua.engine.host.hardware.isControllableHostFanDisconnected
 import io.github.lamba92.openaqua.model.host.HostDevice
 import io.github.lamba92.openaqua.model.host.HostDeviceId
 import io.github.lamba92.openaqua.model.host.HostDeviceType
@@ -22,23 +23,29 @@ import io.github.lamba92.openaqua.model.host.HostSensorDescriptor
 import io.github.lamba92.openaqua.model.host.HostSensorId
 import io.github.lamba92.openaqua.model.host.HostSensorTelemetry
 import io.github.lamba92.openaqua.model.host.HostTelemetry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.math.round
 import kotlin.time.Duration
 
+@OptIn(ExperimentalAtomicApi::class)
 class WindowsHostHardwareController(
     private val client: HwmonClient,
 ) : HostHardwareController,
     AutoCloseable {
-    override suspend fun getHostInfo(): HostInfo =
-        HostInfo(
-            buildList {
-                for (hw in client.getHardwareTree()) {
-                    collectHardware(hw)
-                }
-            },
-        )
+    private val controlSensorIds = AtomicReference<Map<HostFanId, SensorId>>(emptyMap())
+
+    override suspend fun getHostInfo(): HostInfo {
+        val discoveredControlIds = mutableMapOf<HostFanId, SensorId>()
+        val info = client.getHardwareTree().toHostInfo(discoveredControlIds)
+        controlSensorIds.store(discoveredControlIds)
+        return info
+    }
 
     override fun getTelemetryFlow(pollingInterval: Duration): Flow<HostTelemetry> =
         client.telemetryFlow(pollingInterval).map { it.toHostTelemetry() }
@@ -46,30 +53,69 @@ class WindowsHostHardwareController(
     override suspend fun streamFanControl(requests: Flow<HostFanControlRequest>) {
         try {
             requests.collect { request ->
-                val channel = request.channel.value
-                val sensorId =
-                    if (channel.contains("/fan/")) {
-                        SensorId.from(channel.replace("/fan/", "/control/"))
-                    } else {
-                        SensorId.from(channel)
-                    }
-                client.setControlSoftware(sensorId, request.pwmPercent.toFloat())
+                val sensorId = resolveControlSensorId(request.channel)
+                try {
+                    client.setControlSoftware(sensorId, request.pwmPercent.toFloat())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: HwmonException) {
+                    // Keep fan control loop alive for other channels if one channel fails or is unavailable
+                }
             }
         } finally {
-            restoreFanDefaults()
+            withContext(NonCancellable) {
+                restoreFanDefaults()
+            }
+        }
+    }
+
+    override suspend fun restoreFanDefault(channel: HostFanId) {
+        val sensorId = resolveControlSensorId(channel)
+        try {
+            client.setControlDefault(sensorId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: HwmonException) {
         }
     }
 
     override suspend fun restoreFanDefaults() {
-        client.restoreAllControlDefaults()
+        try {
+            client.restoreAllControlDefaults()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: HwmonException) {
+        }
     }
 
     override fun close() {
         client.close()
     }
+
+    private fun resolveControlSensorId(channel: HostFanId): SensorId {
+        controlSensorIds.load()[channel]?.let { return it }
+        val raw = channel.value
+        return if (raw.contains("/fan/")) {
+            SensorId.from(raw.replace("/fan/", "/control/"))
+        } else {
+            SensorId.from(raw)
+        }
+    }
 }
 
-private fun MutableList<HostDevice>.collectHardware(hw: HardwareDescriptor) {
+internal fun List<HardwareDescriptor>.toHostInfo(controlSensorIds: MutableMap<HostFanId, SensorId>? = null): HostInfo =
+    HostInfo(
+        buildList {
+            for (hw in this@toHostInfo) {
+                collectHardware(hw, controlSensorIds)
+            }
+        },
+    )
+
+private fun MutableList<HostDevice>.collectHardware(
+    hw: HardwareDescriptor,
+    controlSensorIds: MutableMap<HostFanId, SensorId>? = null,
+) {
     if (isAquaComputerDevice(hw.name, hw.id.value)) return
 
     val tempSensors =
@@ -95,6 +141,7 @@ private fun MutableList<HostDevice>.collectHardware(hw: HardwareDescriptor) {
             val fanId = HostFanId(idStr)
             val name = fanSensor?.name?.takeIf { it.isNotBlank() } ?: controlSensor.name
             fanDescriptors.add(HostFanDescriptor.Controllable(fanId, name))
+            controlSensorIds?.put(fanId, controlSensor.id)
         } else if (fanSensor != null) {
             val fanId = HostFanId(fanSensor.id.value)
             fanDescriptors.add(HostFanDescriptor.ReadOnly(fanId, fanSensor.name))
@@ -114,11 +161,11 @@ private fun MutableList<HostDevice>.collectHardware(hw: HardwareDescriptor) {
     }
 
     for (sub in hw.subHardware) {
-        collectHardware(sub)
+        collectHardware(sub, controlSensorIds)
     }
 }
 
-private fun TelemetrySnapshot.toHostTelemetry(): HostTelemetry {
+internal fun TelemetrySnapshot.toHostTelemetry(): HostTelemetry {
     val sensorTelemetry = mutableListOf<HostSensorTelemetry>()
     val fanTelemetry = mutableListOf<HostFanTelemetry>()
 
@@ -136,8 +183,11 @@ private fun collectTelemetry(
     hw: HardwareReading,
     sensorTelemetry: MutableList<HostSensorTelemetry>,
     fanTelemetry: MutableList<HostFanTelemetry>,
+    parentIsGpu: Boolean = false,
 ) {
     if (isAquaComputerDevice(hw.name, hw.id.value)) return
+
+    val isGpu = parentIsGpu || hw.type.toHostDeviceType() == HostDeviceType.GPU
 
     for (sensor in hw.sensors) {
         if (sensor.type != SensorType.TEMPERATURE) continue
@@ -172,14 +222,13 @@ private fun collectTelemetry(
             val pwmPercent = round(rawPwm.toDouble().coerceIn(0.0, 100.0) * 10.0) / 10.0
             val isFollowingBiosCurve = controlSensor.controlMode != ControlMode.SOFTWARE
 
-            val isDisconnected = rpm == null || (rpm == 0 && pwmPercent > 0.0)
-            if (isDisconnected) {
+            if (isControllableHostFanDisconnected(rpm = rpm, pwmPercent = pwmPercent, isGpu = isGpu)) {
                 fanTelemetry.add(HostFanTelemetry.Disconnected(fanId))
             } else {
                 fanTelemetry.add(
                     HostFanTelemetry.Controllable(
                         id = fanId,
-                        rpm = rpm,
+                        rpm = rpm!!,
                         pwmPercent = pwmPercent,
                         isFollowingBiosCurve = isFollowingBiosCurve,
                     ),
@@ -187,7 +236,7 @@ private fun collectTelemetry(
             }
         } else if (fanSensor != null) {
             val fanId = HostFanId(fanSensor.id.value)
-            if (rpm == null || rpm == 0) {
+            if (rpm == null || rpm <= 0) {
                 fanTelemetry.add(HostFanTelemetry.Disconnected(fanId))
             } else {
                 fanTelemetry.add(HostFanTelemetry.ReadOnly(fanId, rpm))
@@ -196,7 +245,7 @@ private fun collectTelemetry(
     }
 
     for (sub in hw.subHardware) {
-        collectTelemetry(sub, sensorTelemetry, fanTelemetry)
+        collectTelemetry(sub, sensorTelemetry, fanTelemetry, parentIsGpu = isGpu)
     }
 }
 

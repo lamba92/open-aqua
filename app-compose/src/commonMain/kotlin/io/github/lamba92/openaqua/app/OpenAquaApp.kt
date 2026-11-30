@@ -20,12 +20,16 @@ import io.github.lamba92.openaqua.app.model.locale
 import io.github.lamba92.openaqua.app.model.toPosition
 import io.github.lamba92.openaqua.app.model.toSize
 import io.github.lamba92.openaqua.app.model.toStoredData
+import io.github.lamba92.openaqua.app.platform.ensureSdlVideoInitialized
 import io.github.lamba92.openaqua.app.platform.getPlatformDisplayScale
 import io.github.lamba92.openaqua.app.repository.AppDataRepository
+import io.github.lamba92.openaqua.app.repository.HostFanControlService
 import io.github.lamba92.openaqua.app.theme.OpenAquaThemedApp
 import io.github.lamba92.openaqua.app.tray.OpenAquaTray
 import io.github.lamba92.openaqua.app.window.OpenAquaWindow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.kodein.di.DI
 import org.kodein.di.instance
 import kotlin.native.runtime.GC
@@ -40,6 +44,7 @@ fun ApplicationScope.OpenAquaApp(
     val appDataRepository by di.instance<AppDataRepository>()
     val scopeProvider by di.instance<CoroutineScopeProvider>()
     val foregroundRequestService by di.instance<ForegroundRequestService>()
+    val hostFanControlService by di.instance<HostFanControlService>()
     val mainLogger by di.instance<Logger>(tag = "Main")
 
     val appDataState by appDataRepository.state.collectAsState()
@@ -60,6 +65,18 @@ fun ApplicationScope.OpenAquaApp(
         )
     val isWindowVisible = !windowState.isMinimized
 
+    fun exitGracefully() {
+        appDataRepository.saveWindowStateSync(windowState.toStoredData(storedData.windowState))
+        runBlocking {
+            withTimeoutOrNull(2.seconds) {
+                hostFanControlService.shutdown()
+            }
+        }
+        scopeProvider.cancelAll()
+        foregroundRequestService.close()
+        exitApplication()
+    }
+
     LaunchedEffect(foregroundRequestService) {
         foregroundRequestService.focusRequests.collect {
             mainLogger.i { "Focus requested by secondary instance, restoring window..." }
@@ -76,15 +93,17 @@ fun ApplicationScope.OpenAquaApp(
     }
 
     if (isTrayEnabled) {
+        remember {
+            if (!ensureSdlVideoInitialized()) {
+                mainLogger.e { "Failed to initialize SDL video subsystem for system tray" }
+            }
+        }
         OpenAquaTray(
             enabled = isTrayEnabled,
             onOpen = { windowState.isMinimized = false },
             onExit = {
                 mainLogger.i { "Application exiting via tray menu..." }
-                appDataRepository.saveWindowStateSync(windowState.toStoredData(storedData.windowState))
-                scopeProvider.cancelAll()
-                foregroundRequestService.close()
-                exitApplication()
+                exitGracefully()
             },
         )
     }
@@ -94,15 +113,13 @@ fun ApplicationScope.OpenAquaApp(
             OpenAquaWindow(
                 state = windowState,
                 onCloseRequest = {
-                    appDataRepository.saveWindowStateSync(windowState.toStoredData(storedData.windowState))
                     if (isTrayEnabled) {
+                        appDataRepository.saveWindowStateSync(windowState.toStoredData(storedData.windowState))
                         mainLogger.i { "Window close requested, hiding to tray..." }
                         windowState.isMinimized = true
                     } else {
                         mainLogger.i { "Application closing, cancelling active scopes..." }
-                        scopeProvider.cancelAll()
-                        foregroundRequestService.close()
-                        exitApplication()
+                        exitGracefully()
                     }
                 },
                 storedData = storedData,

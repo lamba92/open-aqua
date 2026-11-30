@@ -16,6 +16,7 @@ import io.github.lamba92.openaqua.model.device.DevicesResponse
 import io.github.lamba92.openaqua.model.device.FeedVirtualSensorsRequest
 import io.github.lamba92.openaqua.model.device.FlashConfigRequest
 import io.github.lamba92.openaqua.model.host.HostFanControlRequest
+import io.github.lamba92.openaqua.model.host.HostFanId
 import io.github.lamba92.openaqua.model.host.HostInfo
 import io.github.lamba92.openaqua.model.host.HostTelemetry
 import kotlinx.coroutines.delay
@@ -87,6 +88,8 @@ class HardwareAccessGatingTest {
             }
 
         override suspend fun streamFanControl(requests: Flow<HostFanControlRequest>) = Unit
+
+        override suspend fun restoreFanDefault(channel: HostFanId) = Unit
 
         override suspend fun restoreFanDefaults() = Unit
     }

@@ -5,8 +5,16 @@ package io.github.lamba92.openaqua.app.platform
 import kotlinx.cinterop.ExperimentalForeignApi
 import sdl3.SDL_GetDisplayContentScale
 import sdl3.SDL_GetPrimaryDisplay
+import sdl3.SDL_INIT_VIDEO
+import sdl3.SDL_Init
+import sdl3.SDL_WasInit
 
 internal expect fun initGraphicsEnvironment()
+
+internal fun ensureSdlVideoInitialized(): Boolean {
+    if ((SDL_WasInit(SDL_INIT_VIDEO) and SDL_INIT_VIDEO) != 0u) return true
+    return SDL_Init(SDL_INIT_VIDEO)
+}
 
 internal fun getPlatformDisplayScale(): Float {
     val display = SDL_GetPrimaryDisplay()

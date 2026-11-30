@@ -29,6 +29,7 @@ import io.github.lamba92.openaqua.app.model.BaseAppDataDir
 import io.github.lamba92.openaqua.app.model.LogsDirectory
 import io.github.lamba92.openaqua.app.repository.AppDataRepository
 import io.github.lamba92.openaqua.app.repository.DeviceDataCacheService
+import io.github.lamba92.openaqua.app.repository.HostFanControlService
 import io.github.lamba92.openaqua.app.repository.NativeOpenAquaDeviceEngineApi
 import io.github.lamba92.openaqua.app.repository.NativeOpenAquaHostEngineApi
 import io.github.lamba92.openaqua.app.repository.OpenAquaDeviceEngineApi
@@ -114,6 +115,15 @@ val commonAppModule =
                 openAquaDeviceEngineApi = instance(),
                 deviceDataCacheService = instance(),
                 appDataRepository = instance(),
+                coroutineScopeProvider = instance(),
+            )
+        }
+        bindEagerSingleton {
+            HostFanControlService(
+                openAquaHostEngineApi = lazy { di.direct.instance() },
+                deviceDataCacheService = instance(),
+                appDataRepository = instance(),
+                hardwareAccessService = instance(),
                 coroutineScopeProvider = instance(),
             )
         }

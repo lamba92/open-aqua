@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lamba92.openaqua.app.theme.OpenAquaTheme
 import io.github.lamba92.openaqua.app.util.format
+import io.github.lamba92.openaqua.model.device.CurveMath
 import io.github.lamba92.openaqua.model.device.CurvePoint
 import open_aqua.app_compose.generated.resources.Res
 import open_aqua.app_compose.generated.resources.curve_fixed_power
@@ -903,21 +904,4 @@ fun CurveVisualizerGraph(
 fun evaluateCurvePointsAt(
     points: List<CurvePoint>,
     temp: Double,
-): Double {
-    if (points.isEmpty()) return 0.0
-    val sorted = points.sortedBy { it.temp }
-    if (temp <= sorted.first().temp) return sorted.first().pwm
-    if (temp >= sorted.last().temp) return sorted.last().pwm
-
-    for (i in 0 until sorted.size - 1) {
-        val p1 = sorted[i]
-        val p2 = sorted[i + 1]
-        if (temp in p1.temp..p2.temp) {
-            val span = p2.temp - p1.temp
-            if (span <= 1e-6) return p1.pwm
-            val factor = (temp - p1.temp) / span
-            return p1.pwm + factor * (p2.pwm - p1.pwm)
-        }
-    }
-    return sorted.last().pwm
-}
+): Double = CurveMath.evaluateCurvePointsAt(points, temp)
