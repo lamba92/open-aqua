@@ -15,10 +15,13 @@ import io.github.lamba92.openaqua.app.repository.DeviceDataCacheService
 import io.github.lamba92.openaqua.app.repository.DeviceState
 import io.github.lamba92.openaqua.app.repository.VirtualSensorFeederService
 import io.github.lamba92.openaqua.app.repository.resolveFeedSourceValue
+import io.github.lamba92.openaqua.model.FeatureState
+import io.github.lamba92.openaqua.model.device.DeviceCapability
 import io.github.lamba92.openaqua.model.device.DeviceId
 import io.github.lamba92.openaqua.model.device.FlashConfigRequest
 import io.github.lamba92.openaqua.model.device.SensorChannelKind
 import io.github.lamba92.openaqua.model.device.SensorTelemetry
+import io.github.lamba92.openaqua.model.device.findCapability
 import io.github.lamba92.openaqua.model.host.HostSensorTelemetry
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -147,8 +150,19 @@ class SensorsViewModel(
                                 }
                             }
 
+                        val flowSensor =
+                            deviceState.descriptor.findCapability<DeviceCapability.FlowSensor>()?.let { flowCap ->
+                                FlowSensorItem(
+                                    flowRateDlH = (deviceState.telemetry.flowRateDlH as? FeatureState.Active)?.value,
+                                    pulsesPerLiter = (deviceState.config.flowPulsesPerLiter as? FeatureState.Active)?.value,
+                                    isCalibratable = flowCap is DeviceCapability.FlowSensor.Calibrated,
+                                )
+                            }
+
                         if (current is SensorsUiState.Ready) {
                             current.copy(
+                                flowSensor = flowSensor,
+                                isFlowSensorSelected = current.isFlowSensorSelected && flowSensor != null,
                                 sensors = sensors,
                                 hideDisconnectedSensors = preferences.hideDisconnectedSensors,
                                 hideUnconfiguredVirtualSensors = preferences.hideUnconfiguredVirtualSensors,
@@ -158,6 +172,7 @@ class SensorsViewModel(
                         } else {
                             val initialChannel = sensors.firstOrNull { it.feedError != null }?.channel ?: 0
                             SensorsUiState.Ready(
+                                flowSensor = flowSensor,
                                 sensors = sensors,
                                 selectedSensorChannel = initialChannel,
                                 hideDisconnectedSensors = preferences.hideDisconnectedSensors,
@@ -177,7 +192,11 @@ class SensorsViewModel(
             when (event) {
                 is SensorsUiEvent.SelectSensor -> {
                     state.update { current ->
-                        if (current is SensorsUiState.Ready) current.copy(selectedSensorChannel = event.channel) else current
+                        if (current is SensorsUiState.Ready) {
+                            current.copy(selectedSensorChannel = event.channel, isFlowSensorSelected = false)
+                        } else {
+                            current
+                        }
                     }
                 }
 
@@ -300,6 +319,58 @@ class SensorsViewModel(
                                 current.copy(
                                     isFlashingOffset = false,
                                     offsetDrafts = if (success) current.offsetDrafts - event.channel else current.offsetDrafts,
+                                )
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                }
+
+                SensorsUiEvent.SelectFlowSensor -> {
+                    state.update { current ->
+                        if (current is SensorsUiState.Ready && current.flowSensor != null) {
+                            current.copy(isFlowSensorSelected = true)
+                        } else {
+                            current
+                        }
+                    }
+                }
+
+                is SensorsUiEvent.UpdateFlowPulsesDraft -> {
+                    state.update { current ->
+                        if (current is SensorsUiState.Ready) current.copy(flowPulsesDraft = event.pulsesPerLiter) else current
+                    }
+                }
+
+                SensorsUiEvent.DiscardFlowPulsesDraft -> {
+                    state.update { current ->
+                        if (current is SensorsUiState.Ready) current.copy(flowPulsesDraft = null) else current
+                    }
+                }
+
+                SensorsUiEvent.FlashFlowPulses -> {
+                    val currentState = state.value as? SensorsUiState.Ready ?: return@launch
+                    if (currentState.flowSensor?.isCalibratable != true) return@launch
+                    val pulses = currentState.flowPulsesDraft ?: return@launch
+                    if (pulses !in FlowSensorItem.PULSES_RANGE) return@launch
+                    viewModelLogger.i { "Flashing flow sensor calibration on device '$deviceId' to $pulses pulses/L..." }
+                    state.update { current ->
+                        if (current is SensorsUiState.Ready) current.copy(isFlashingFlowPulses = true) else current
+                    }
+                    var success = false
+                    try {
+                        cacheService.flashConfig(
+                            deviceId = deviceId,
+                            config = FlashConfigRequest(flowPulsesPerLiter = pulses),
+                        )
+                        success = true
+                    } finally {
+                        state.update { current ->
+                            if (current is SensorsUiState.Ready) {
+                                current.copy(
+                                    isFlashingFlowPulses = false,
+                                    flowPulsesDraft = if (success) null else current.flowPulsesDraft,
                                 )
                             } else {
                                 current
