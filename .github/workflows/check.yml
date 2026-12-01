@@ -36,4 +36,4 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Run check and build
-        run: ./gradlew check build
+        run: ./gradlew check build --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
