@@ -43,6 +43,7 @@ kotlin {
         }
         mingwMain.dependencies {
             api(libs.ktor.client.winhttp)
+            implementation(libs.xmlutil.serialization.kmp)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

@@ -4,10 +4,12 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import io.github.lamba92.openaqua.app.coroutine.DefaultCoroutineScopeProvider
 import io.github.lamba92.openaqua.app.model.BaseAppDataDir
+import io.github.lamba92.openaqua.app.permission.WindowsCommandOutputResult
 import io.github.lamba92.openaqua.app.permission.WindowsCommandResult
 import io.github.lamba92.openaqua.app.permission.getCurrentExecutablePath
 import io.github.lamba92.openaqua.app.permission.getCurrentUserSidString
 import io.github.lamba92.openaqua.app.permission.runHiddenCommand
+import io.github.lamba92.openaqua.app.permission.runHiddenCommandCapturingStdout
 import io.github.lamba92.openaqua.kotlinx.io.deleteIfExists
 import io.github.lamba92.openaqua.kotlinx.io.resolve
 import kotlinx.coroutines.flow.first
@@ -104,7 +106,7 @@ class WindowsStartupServiceTest {
 
         val withMultipleArgs =
             """
-            <Task>
+            <Task xmlns="$WINDOWS_TASK_SCHEDULER_NS">
               <Actions>
                 <Exec>
                   <Command>C:\Apps\open-aqua.exe</Command>
@@ -117,7 +119,7 @@ class WindowsStartupServiceTest {
 
         val withUnrelatedArgs =
             """
-            <Task>
+            <Task xmlns="$WINDOWS_TASK_SCHEDULER_NS">
               <Actions>
                 <Exec>
                   <Command>C:\Apps\open-aqua.exe</Command>
@@ -181,6 +183,92 @@ class WindowsStartupServiceTest {
             } finally {
                 runHiddenCommand("schtasks.exe", listOf("/Delete", "/TN", taskName, "/F"))
                 scopeProvider.cancelAll()
+                tempDir.path.resolve("startup-task.xml").deleteIfExists()
+                tempDir.path.deleteIfExists()
+            }
+        }
+
+    @Test
+    fun parseWindowsStartupTaskCommandUnescapesXmlAndHandlesQuotes() {
+        val xml =
+            buildWindowsStartupTaskXml(
+                executablePath = """C:\Apps\Open & Aqua\open-aqua.exe""",
+                workingDirectory = """C:\Apps\Open & Aqua""",
+                userSid = null,
+                minimized = true,
+            )
+        assertEquals("""C:\Apps\Open & Aqua\open-aqua.exe""", parseWindowsStartupTaskCommand(xml))
+
+        val quotedXml =
+            """
+            <Task xmlns="$WINDOWS_TASK_SCHEDULER_NS">
+              <Actions>
+                <Exec>
+                  <Command>&quot;C:\Program Files\Open Aqua\open-aqua.exe&quot;</Command>
+                </Exec>
+              </Actions>
+            </Task>
+            """.trimIndent()
+        assertEquals("""C:\Program Files\Open Aqua\open-aqua.exe""", parseWindowsStartupTaskCommand(quotedXml))
+        assertNull(parseWindowsStartupTaskCommand("""<Task xmlns="$WINDOWS_TASK_SCHEDULER_NS"><Actions/></Task>"""))
+    }
+
+    @Test
+    fun windowsStartupServiceRepairsStaleExecutablePathOnStartup() =
+        runBlocking {
+            val staleExePath = """C:\Program Files\WindowsApps\OpenAqua_1.0.0.0\open-aqua.exe"""
+            val updatedExePath = """C:\Program Files\WindowsApps\OpenAqua_2.0.0.0\open-aqua.exe"""
+            val tempDir = BaseAppDataDir(SystemTemporaryDirectory.resolve("open-aqua-winrepair-${Random.nextInt(100_000, 999_999)}"))
+            val taskName = "OpenAquaRepairTestTask_${Random.nextInt(100_000, 999_999)}"
+            val initialScopeProvider = DefaultCoroutineScopeProvider()
+            val refreshedScopeProvider = DefaultCoroutineScopeProvider()
+            try {
+                val initialService =
+                    WindowsStartupService(
+                        scopeProvider = initialScopeProvider,
+                        baseAppDataDir = tempDir,
+                        logger = Logger(StaticConfig()),
+                        taskName = taskName,
+                        runLevel = "LeastPrivilege",
+                        executablePathProvider = { staleExePath },
+                    )
+                withTimeout(10.seconds) {
+                    initialService.state.first { it is StartupState.Ready }
+                }
+                initialService.setStartup(enabled = true, minimized = true).join()
+                val registered = assertIs<StartupState.Ready>(initialService.state.value)
+                assertTrue(registered.isEnabled)
+                assertTrue(registered.isMinimized)
+                assertNull(registered.error)
+
+                val repairedService =
+                    WindowsStartupService(
+                        scopeProvider = refreshedScopeProvider,
+                        baseAppDataDir = tempDir,
+                        logger = Logger(StaticConfig()),
+                        taskName = taskName,
+                        runLevel = "LeastPrivilege",
+                        executablePathProvider = { updatedExePath },
+                    )
+                val repairedState =
+                    withTimeout(10.seconds) {
+                        repairedService.state.first { it is StartupState.Ready }
+                    } as StartupState.Ready
+                assertTrue(repairedState.isEnabled)
+                assertTrue(repairedState.isMinimized)
+                assertNull(repairedState.error)
+
+                val queryOutput =
+                    assertIs<WindowsCommandOutputResult.Exited>(
+                        runHiddenCommandCapturingStdout("schtasks.exe", listOf("/Query", "/TN", taskName, "/XML")),
+                    )
+                assertEquals(0u, queryOutput.exitCode)
+                assertEquals(updatedExePath, parseWindowsStartupTaskCommand(queryOutput.stdout))
+                assertTrue(parseWindowsStartupTaskMinimized(queryOutput.stdout))
+            } finally {
+                runHiddenCommand("schtasks.exe", listOf("/Delete", "/TN", taskName, "/F"))
+                initialScopeProvider.cancelAll()
+                refreshedScopeProvider.cancelAll()
                 tempDir.path.resolve("startup-task.xml").deleteIfExists()
                 tempDir.path.deleteIfExists()
             }

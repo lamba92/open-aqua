@@ -50,6 +50,7 @@ ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
 markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdown-renderer" }
 xmlutil-serialization = { module = "io.github.pdvrieze.xmlutil:serialization-jvm", version.ref = "xmlutil" }
+xmlutil-serialization-kmp = { module = "io.github.pdvrieze.xmlutil:serialization", version.ref = "xmlutil" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
 compose-desktop-native-window = { module = "com.bitsycore.compose:desktop-native-window", version.ref = "compose-desktop-native" }
 
