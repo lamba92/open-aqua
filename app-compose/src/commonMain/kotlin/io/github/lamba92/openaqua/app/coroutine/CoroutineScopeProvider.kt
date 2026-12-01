@@ -7,12 +7,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.update
 import kotlin.coroutines.CoroutineContext
 
 class CoroutineLogger(
@@ -59,13 +55,11 @@ fun <T : Any> CoroutineScopeProvider.getScope(
     onException: ((CoroutineContext, Throwable) -> Unit)? = null,
 ): LoggingScope = getScope(name = context::class.qualifiedName!!, dispatcher = dispatcher, onException = onException)
 
-@OptIn(ExperimentalAtomicApi::class)
 class DefaultCoroutineScopeProvider(
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val baseLogger: Logger = Logger,
 ) : CoroutineScopeProvider {
     private val rootSupervisor = SupervisorJob()
-    private val scopes = AtomicReference<List<CoroutineScope>>(emptyList())
 
     override fun getScope(
         name: String,
@@ -83,16 +77,10 @@ class DefaultCoroutineScopeProvider(
                 onException?.invoke(ctx, throwable)
             }
         val context = childJob + effectiveDispatcher + coroutineLogger + exceptionHandler + CoroutineName(name)
-        val scope = LoggingScopeImpl(context, logger)
-        scopes.update { it + scope }
-        return scope
+        return LoggingScopeImpl(context, logger)
     }
 
     override fun cancelAll(cause: CancellationException?) {
-        val activeScopes = scopes.exchange(emptyList())
-        for (scope in activeScopes) {
-            scope.coroutineContext[Job]?.cancel(cause)
-        }
         rootSupervisor.cancel(cause)
     }
 }
