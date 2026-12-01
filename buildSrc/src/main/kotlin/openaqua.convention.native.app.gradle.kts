@@ -24,7 +24,6 @@ kotlin {
     mingwX64 {
         binaries
             .withType<Executable>()
-            .matching { it !is TestExecutable }
             .configureEach {
                 linkerOpts("-Wl,--subsystem,windows")
             }
@@ -35,7 +34,7 @@ compose.desktop {
     native {
         icon {
             light.from(rootProject.file("assets/generated/icon-512.png"))
-            embedWindowsIcon = false
+            exeIcon.from(rootProject.fileTree("assets/generated/windows-icon") { include("*.png") })
         }
     }
 }

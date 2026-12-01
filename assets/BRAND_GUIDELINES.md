@@ -34,7 +34,7 @@ This document defines the official brand identity, color palette, typography, an
 
 ## 3. Master Vector & Raster Assets
 
-All master brand assets are stored in [`assets/generated/`](generated/) (with runtime UI icons synced to `app-compose/src/main/composeResources/drawable/`):
+All master brand assets are stored in [`assets/generated/`](generated/) (with runtime UI icons synced to `app-compose/src/commonMain/composeResources/drawable/`):
 
 | File | Dimensions / ViewBox | Description |
 | :--- | :--- | :--- |
@@ -45,7 +45,8 @@ All master brand assets are stored in [`assets/generated/`](generated/) (with ru
 | [`generated/banner-social-1200x630.png`](generated/banner-social-1200x630.png) | `1200x630` | Rasterized OpenGraph / social preview banner |
 | [`generated/banner-readme-dark.svg`](generated/banner-readme-dark.svg) | `1000x320` | Responsive README header banner for dark mode (`#FFFFFF` + `#32C3F2`) |
 | [`generated/banner-readme-light.svg`](generated/banner-readme-light.svg) | `1000x320` | Responsive README header banner for light mode (`#0B192C` + `#32C3F2`) |
-| [`generated/favicon.ico`](generated/favicon.ico) | `16x16`, `32x32`, `48x48`, `64x64`, `256x256` | Multi-resolution icon container for web and Windows packaging |
+| [`generated/favicon.ico`](generated/favicon.ico) | `16x16`, `20x20`, `24x24`, `32x32`, `40x40`, `48x48`, `64x64`, `96x96`, `128x128`, `256x256` | Multi-resolution icon container for web and Windows MSI packaging |
+| [`generated/windows-icon/`](generated/windows-icon/) | `16x16`–`256x256` PNGs | Multi-resolution PNG inputs for Windows `.exe` icon embedding (`exeIcon`) |
 | [`generated/icon.icns`](generated/icon.icns) | `16x16`–`1024x1024` (`@1x`/`@2x`) | Multi-resolution Apple `.icns` bundle for macOS native packaging |
 | [`generated/apple-touch-icon.png`](generated/apple-touch-icon.png) | `180x180` | Apple Touch icon rendered from `app-icon-squircle.svg` |
 | [`generated/icon-192.png`](generated/icon-192.png) | `192x192` | Standard `192x192` app icon |

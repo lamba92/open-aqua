@@ -34,7 +34,7 @@ object BrandTransforms {
 
 fun main(args: Array<String>) {
     val assetsDir = File(args.getOrNull(0) ?: "assets").apply { mkdirs() }
-    val composeResourcesDir = File(args.getOrNull(1) ?: "app-compose/src/main/composeResources")
+    val composeResourcesDir = File(args.getOrNull(1) ?: "app-compose/src/commonMain/composeResources")
     val composeDrawableDir = File(composeResourcesDir, "drawable").apply { mkdirs() }
 
     // 1. Generate Master SVGs
@@ -67,8 +67,13 @@ fun main(args: Array<String>) {
     File(assetsDir, "tray-icon-white-64.png").writeBytes(trayIconWhite64Png)
     File(assetsDir, "banner-social-1200x630.png").writeBytes(bannerSocialPng)
 
-    // 3. Generate multi-resolution ICO & macOS ICNS containers
-    val faviconIco = BinaryContainerEncoder.encodeIco(listOf(16, 32, 48, 64, 256))
+    // 3. Generate multi-resolution ICO, Windows EXE PNGs & macOS ICNS containers
+    val windowsIconSizes = listOf(16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+    val windowsIconDir = File(assetsDir, "windows-icon").apply { mkdirs() }
+    windowsIconSizes.forEach { size ->
+        File(windowsIconDir, "icon-$size.png").writeBytes(RasterRenderer.renderFaviconOptimizedPng(size))
+    }
+    val faviconIco = BinaryContainerEncoder.encodeIco(windowsIconSizes)
     val macOsIcns = BinaryContainerEncoder.encodeIcns()
 
     File(assetsDir, "favicon.ico").writeBytes(faviconIco)
