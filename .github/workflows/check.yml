@@ -30,7 +30,8 @@ jobs:
       - name: Install Linux native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
+          sudo apt-get install -y binutils-mingw-w64-x86-64 libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
+          sudo ln -sf /usr/bin/x86_64-w64-mingw32-windres /usr/local/bin/windres
 
       - run: chmod +x gradlew
 
