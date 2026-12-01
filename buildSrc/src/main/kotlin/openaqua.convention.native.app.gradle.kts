@@ -1,5 +1,9 @@
+import io.github.lamba92.gradle.plugins.platform.Arch
+import io.github.lamba92.gradle.plugins.platform.Os
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
+import org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink
+import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins {
     id("openaqua.convention.multiplatform")
@@ -67,6 +71,27 @@ kotlin {
             .configureEach {
                 linkerOpts("-Wl,--subsystem,windows")
             }
+    }
+}
+
+val currentHostOs = Os.current()
+val currentHostArch = Arch.current()
+
+tasks.withType<KotlinNativeLink>().configureEach {
+    when (binary.target.konanTarget) {
+        KonanTarget.LINUX_X64 -> {
+            onlyIf("Requires Linux x64 host libraries to link native desktop binaries") {
+                currentHostOs == Os.LINUX && currentHostArch == Arch.X64
+            }
+        }
+
+        KonanTarget.LINUX_ARM64 -> {
+            onlyIf("Requires Linux arm64 host libraries to link native desktop binaries") {
+                currentHostOs == Os.LINUX && currentHostArch == Arch.ARM64
+            }
+        }
+
+        else -> {}
     }
 }
 

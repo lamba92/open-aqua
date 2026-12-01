@@ -36,4 +36,35 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Run check and build
-        run: ./gradlew check build --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
+        run: ./gradlew :buildSrc:ktlintCheck check build --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
+
+  check-linux-arm64:
+    name: Check Linux ARM64
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          build-scan-publish: true
+          build-scan-terms-of-use-url: "https://gradle.com/terms-of-service"
+          build-scan-terms-of-use-agree: "yes"
+
+      - name: Install Linux ARM64 native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
+
+      - run: chmod +x gradlew
+
+      - name: Test and link Linux ARM64 native executables
+        run: ./gradlew :app-compose:linuxArm64Test :app-compose:linkReleaseExecutableLinuxArm64 :app-compose:app-compose-mock:linkReleaseExecutableLinuxArm64 :app-compose:app-compose-screenshots:linkReleaseExecutableLinuxArm64 --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
