@@ -1,13 +1,11 @@
 package io.github.lamba92.openaqua.app.model
 
 import io.github.lamba92.openaqua.app.feature.navigation.DeviceNavState
-import io.github.lamba92.openaqua.model.host.HostFanId
 import io.github.lamba92.openaqua.model.host.HostSensorId
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class AppStoredDataSerializationTest {
@@ -65,25 +63,16 @@ class AppStoredDataSerializationTest {
     }
 
     @Test
-    fun testAppStoredDataRunAtStartupMinimizedRoundTrip() {
-        val stored = AppStoredData(runAtStartupMinimized = true)
-        val encoded = json.encodeToString(stored)
-        assertTrue(encoded.contains("runAtStartupMinimized"))
-
-        val decoded = json.decodeFromString<AppStoredData>(encoded)
-        assertEquals(stored, decoded)
-    }
-
-    @Test
-    fun testAppStoredDataLegacyJsonIgnoresRemovedTrayKeys() {
+    fun testAppStoredDataLegacyJsonIgnoresRemovedStartupAndTrayKeys() {
         val legacyJson =
             """
             {
               "minimizeToTrayOnClose": true,
-              "startMinimized": true
+              "startMinimized": true,
+              "runAtStartupMinimized": true
             }
             """.trimIndent()
         val decoded = json.decodeFromString<AppStoredData>(legacyJson)
-        assertEquals(false, decoded.runAtStartupMinimized)
+        assertEquals(AppStoredData.DEFAULT, decoded)
     }
 }

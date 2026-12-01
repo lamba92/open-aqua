@@ -2,6 +2,7 @@
 
 package io.github.lamba92.openaqua.app.permission
 
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.get
@@ -11,10 +12,14 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toKStringFromUtf16
+import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.cinterop.wcstr
 import platform.windows.BYTEVar
+import platform.windows.CREATE_NO_WINDOW
 import platform.windows.CloseHandle
+import platform.windows.CreatePipe
+import platform.windows.CreateProcessW
 import platform.windows.DWORDVar
 import platform.windows.ERROR_FILE_NOT_FOUND
 import platform.windows.ERROR_INSUFFICIENT_BUFFER
@@ -30,16 +35,24 @@ import platform.windows.GetSidSubAuthorityCount
 import platform.windows.GetTokenInformation
 import platform.windows.HANDLE
 import platform.windows.HANDLEVar
+import platform.windows.HANDLE_FLAG_INHERIT
 import platform.windows.INFINITE
 import platform.windows.IsValidSid
 import platform.windows.OpenProcessToken
+import platform.windows.PROCESS_INFORMATION
 import platform.windows.PSID
+import platform.windows.ReadFile
+import platform.windows.SECURITY_ATTRIBUTES
 import platform.windows.SEE_MASK_FLAG_NO_UI
 import platform.windows.SEE_MASK_NOCLOSEPROCESS
 import platform.windows.SHELLEXECUTEINFOW
 import platform.windows.SID
+import platform.windows.STARTF_USESHOWWINDOW
+import platform.windows.STARTF_USESTDHANDLES
+import platform.windows.STARTUPINFOW
 import platform.windows.SW_HIDE
 import platform.windows.SW_SHOWNORMAL
+import platform.windows.SetHandleInformation
 import platform.windows.ShellExecuteExW
 import platform.windows.TOKEN_ELEVATION
 import platform.windows.TOKEN_QUERY
@@ -59,6 +72,19 @@ internal sealed interface WindowsCommandResult {
     data class LaunchFailed(
         val win32Error: UInt,
     ) : WindowsCommandResult
+}
+
+internal sealed interface WindowsCommandOutputResult {
+    data class Exited(
+        val exitCode: UInt,
+        val stdout: String,
+    ) : WindowsCommandOutputResult
+
+    data object ExecutableNotFound : WindowsCommandOutputResult
+
+    data class LaunchFailed(
+        val win32Error: UInt,
+    ) : WindowsCommandOutputResult
 }
 
 internal fun isProcessElevated(): Boolean =
@@ -281,3 +307,151 @@ private fun quoteWindowsArgument(arg: String): String {
         append('"')
     }
 }
+
+internal fun runHiddenCommandCapturingStdout(
+    executable: String,
+    args: List<String>,
+): WindowsCommandOutputResult =
+    memScoped {
+        val securityAttributes = alloc<SECURITY_ATTRIBUTES>()
+        securityAttributes.nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
+        securityAttributes.lpSecurityDescriptor = null
+        securityAttributes.bInheritHandle = 1
+
+        val readPipe = alloc<HANDLEVar>()
+        val writePipe = alloc<HANDLEVar>()
+        if (CreatePipe(readPipe.ptr, writePipe.ptr, securityAttributes.ptr, 0u) == 0) {
+            return@memScoped WindowsCommandOutputResult.LaunchFailed(GetLastError())
+        }
+
+        val readHandle = readPipe.value
+        val writeHandle = writePipe.value
+        if (readHandle == null || writeHandle == null) {
+            readHandle?.let { CloseHandle(it) }
+            writeHandle?.let { CloseHandle(it) }
+            return@memScoped WindowsCommandOutputResult.LaunchFailed(GetLastError())
+        }
+
+        var writeHandleClosed = false
+        try {
+            if (SetHandleInformation(readHandle, HANDLE_FLAG_INHERIT.toUInt(), 0u) == 0) {
+                return@memScoped WindowsCommandOutputResult.LaunchFailed(GetLastError())
+            }
+
+            val startupInfo = alloc<STARTUPINFOW>()
+            startupInfo.cb = sizeOf<STARTUPINFOW>().toUInt()
+            startupInfo.dwFlags = (STARTF_USESHOWWINDOW or STARTF_USESTDHANDLES).toUInt()
+            startupInfo.wShowWindow = SW_HIDE.toUShort()
+            startupInfo.hStdOutput = writeHandle
+
+            val processInfo = alloc<PROCESS_INFORMATION>()
+            val commandLine =
+                buildString {
+                    append(quoteWindowsArgument(executable))
+                    for (arg in args) {
+                        append(' ')
+                        append(quoteWindowsArgument(arg))
+                    }
+                }
+
+            val created =
+                CreateProcessW(
+                    lpApplicationName = null,
+                    lpCommandLine = commandLine.wcstr.getPointer(this),
+                    lpProcessAttributes = null,
+                    lpThreadAttributes = null,
+                    bInheritHandles = 1,
+                    dwCreationFlags = CREATE_NO_WINDOW.toUInt(),
+                    lpEnvironment = null,
+                    lpCurrentDirectory = null,
+                    lpStartupInfo = startupInfo.ptr,
+                    lpProcessInformation = processInfo.ptr,
+                )
+            if (created == 0) {
+                return@memScoped when (val error = GetLastError()) {
+                    ERROR_FILE_NOT_FOUND.toUInt(),
+                    ERROR_PATH_NOT_FOUND.toUInt(),
+                    -> WindowsCommandOutputResult.ExecutableNotFound
+
+                    else -> WindowsCommandOutputResult.LaunchFailed(error)
+                }
+            }
+
+            CloseHandle(writeHandle)
+            writeHandleClosed = true
+
+            val processHandle = processInfo.hProcess
+            val threadHandle = processInfo.hThread
+            try {
+                val outputBytes = mutableListOf<Byte>()
+                val chunk = ByteArray(4096)
+                val bytesRead = alloc<DWORDVar>()
+                chunk.usePinned { pinned ->
+                    while (true) {
+                        val readOk =
+                            ReadFile(
+                                hFile = readHandle,
+                                lpBuffer = pinned.addressOf(0),
+                                nNumberOfBytesToRead = chunk.size.toUInt(),
+                                lpNumberOfBytesRead = bytesRead.ptr,
+                                lpOverlapped = null,
+                            )
+                        val count = bytesRead.value.toInt()
+                        if (readOk == 0 || count <= 0) {
+                            break
+                        }
+                        for (i in 0 until count) {
+                            outputBytes.add(chunk[i])
+                        }
+                    }
+                }
+
+                if (processHandle != null) {
+                    WaitForSingleObject(processHandle, INFINITE)
+                    val exitCode = alloc<DWORDVar>()
+                    if (GetExitCodeProcess(processHandle, exitCode.ptr) == 0) {
+                        return@memScoped WindowsCommandOutputResult.LaunchFailed(GetLastError())
+                    }
+                    return@memScoped WindowsCommandOutputResult.Exited(
+                        exitCode = exitCode.value,
+                        stdout = decodeCommandStdout(outputBytes.toByteArray()),
+                    )
+                }
+                WindowsCommandOutputResult.LaunchFailed(GetLastError())
+            } finally {
+                threadHandle?.let { CloseHandle(it) }
+                processHandle?.let { CloseHandle(it) }
+            }
+        } finally {
+            if (!writeHandleClosed) {
+                CloseHandle(writeHandle)
+            }
+            CloseHandle(readHandle)
+        }
+    }
+
+private fun decodeCommandStdout(bytes: ByteArray): String =
+    when {
+        bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> {
+            buildString((bytes.size - 2) / 2) {
+                var i = 2
+                while (i + 1 < bytes.size) {
+                    val lo = bytes[i].toInt() and 0xFF
+                    val hi = bytes[i + 1].toInt() and 0xFF
+                    append(((hi shl 8) or lo).toChar())
+                    i += 2
+                }
+            }
+        }
+
+        bytes.size >= 3 &&
+            bytes[0] == 0xEF.toByte() &&
+            bytes[1] == 0xBB.toByte() &&
+            bytes[2] == 0xBF.toByte() -> {
+            bytes.decodeToString(startIndex = 3, endIndex = bytes.size)
+        }
+
+        else -> {
+            bytes.decodeToString()
+        }
+    }

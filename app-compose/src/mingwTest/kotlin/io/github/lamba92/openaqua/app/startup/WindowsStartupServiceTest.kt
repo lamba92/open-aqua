@@ -83,6 +83,53 @@ class WindowsStartupServiceTest {
     }
 
     @Test
+    fun parseWindowsStartupTaskMinimizedDetectsArgumentsElement() {
+        val withMinimized =
+            buildWindowsStartupTaskXml(
+                executablePath = """C:\Apps\open-aqua.exe""",
+                workingDirectory = null,
+                userSid = null,
+                minimized = true,
+            )
+        assertTrue(parseWindowsStartupTaskMinimized(withMinimized))
+
+        val withoutMinimized =
+            buildWindowsStartupTaskXml(
+                executablePath = """C:\Apps\open-aqua.exe""",
+                workingDirectory = null,
+                userSid = null,
+                minimized = false,
+            )
+        assertFalse(parseWindowsStartupTaskMinimized(withoutMinimized))
+
+        val withMultipleArgs =
+            """
+            <Task>
+              <Actions>
+                <Exec>
+                  <Command>C:\Apps\open-aqua.exe</Command>
+                  <Arguments>--verbose $STARTUP_MINIMIZED_ARG</Arguments>
+                </Exec>
+              </Actions>
+            </Task>
+            """.trimIndent()
+        assertTrue(parseWindowsStartupTaskMinimized(withMultipleArgs))
+
+        val withUnrelatedArgs =
+            """
+            <Task>
+              <Actions>
+                <Exec>
+                  <Command>C:\Apps\open-aqua.exe</Command>
+                  <Arguments>--minimized-foo</Arguments>
+                </Exec>
+              </Actions>
+            </Task>
+            """.trimIndent()
+        assertFalse(parseWindowsStartupTaskMinimized(withUnrelatedArgs))
+    }
+
+    @Test
     fun windowsStartupServiceRegistersUpdatesAndDeletesScheduledTask() =
         runBlocking {
             val scopeProvider = DefaultCoroutineScopeProvider()
@@ -104,27 +151,31 @@ class WindowsStartupServiceTest {
                     }
                 assertIs<StartupState.Ready>(initial)
                 assertFalse(initial.isEnabled)
+                assertFalse(initial.isMinimized)
                 assertNull(initial.error)
 
                 service.setStartup(enabled = true, minimized = false).join()
                 val enabledState = assertIs<StartupState.Ready>(service.state.value)
                 assertTrue(enabledState.isEnabled)
+                assertFalse(enabledState.isMinimized)
                 assertFalse(enabledState.isBusy)
                 assertNull(enabledState.error)
 
                 val queryResult = runHiddenCommand("schtasks.exe", listOf("/Query", "/TN", taskName))
                 assertEquals(WindowsCommandResult.Exited(0u), queryResult)
 
-                // Re-registering with minimized = true updates cleanly without error.
+                // Re-registering with minimized = true updates cleanly and parses isMinimized from schtasks XML.
                 service.setStartup(enabled = true, minimized = true).join()
                 val updatedState = assertIs<StartupState.Ready>(service.state.value)
                 assertTrue(updatedState.isEnabled)
+                assertTrue(updatedState.isMinimized)
                 assertFalse(updatedState.isBusy)
                 assertNull(updatedState.error)
 
                 service.setStartup(enabled = false, minimized = true).join()
                 val disabledState = assertIs<StartupState.Ready>(service.state.value)
                 assertFalse(disabledState.isEnabled)
+                assertFalse(disabledState.isMinimized)
                 assertFalse(disabledState.isBusy)
                 assertNull(disabledState.error)
             } finally {

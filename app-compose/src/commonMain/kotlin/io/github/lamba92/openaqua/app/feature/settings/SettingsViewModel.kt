@@ -180,20 +180,15 @@ class SettingsViewModel(
                 }
 
                 is SettingsEvent.ToggleRunAtStartup -> {
-                    val currentMinimized =
-                        (appDataRepository.state.value as? AppDataRepository.State.Ready)
-                            ?.data
-                            ?.runAtStartupMinimized
-                            ?: false
+                    val currentMinimized = (startupService.state.value as? StartupState.Ready)?.isMinimized ?: false
                     startupService
                         .setStartup(
                             enabled = event.enabled,
-                            minimized = currentMinimized,
+                            minimized = if (event.enabled) currentMinimized else false,
                         ).join()
                 }
 
                 is SettingsEvent.ToggleRunAtStartupMinimized -> {
-                    appDataRepository.setRunAtStartupMinimized(event.minimized)
                     val isStartupEnabled = (startupService.state.value as? StartupState.Ready)?.isEnabled == true
                     if (isStartupEnabled) {
                         startupService

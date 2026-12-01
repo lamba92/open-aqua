@@ -41,6 +41,32 @@ class LinuxStartupServiceTest {
     }
 
     @Test
+    fun parseLinuxAutostartMinimizedInspectsExecTokensAndSkipsComments() {
+        val withMinimized =
+            buildLinuxAutostartDesktopEntry(
+                executablePath = "/opt/Open Aqua/bin/open-aqua",
+                minimized = true,
+            )
+        assertTrue(parseLinuxAutostartMinimized(withMinimized))
+
+        val withoutMinimized =
+            buildLinuxAutostartDesktopEntry(
+                executablePath = "/usr/bin/open-aqua",
+                minimized = false,
+            )
+        assertFalse(parseLinuxAutostartMinimized(withoutMinimized))
+
+        val commentedExec =
+            """
+            [Desktop Entry]
+            Type=Application
+            # Exec="/usr/bin/open-aqua" $STARTUP_MINIMIZED_ARG
+            Exec="/usr/bin/open-aqua"
+            """.trimIndent()
+        assertFalse(parseLinuxAutostartMinimized(commentedExec))
+    }
+
+    @Test
     fun linuxStartupServiceCreatesUpdatesAndDeletesAutostartDesktopFile() =
         runBlocking {
             val scopeProvider = DefaultCoroutineScopeProvider()
@@ -62,11 +88,13 @@ class LinuxStartupServiceTest {
                     }
                 assertIs<StartupState.Ready>(initial)
                 assertFalse(initial.isEnabled)
+                assertFalse(initial.isMinimized)
                 assertNull(initial.error)
 
                 service.setStartup(enabled = true, minimized = false).join()
                 val enabledNoMin = assertIs<StartupState.Ready>(service.state.value)
                 assertTrue(enabledNoMin.isEnabled)
+                assertFalse(enabledNoMin.isMinimized)
                 assertFalse(enabledNoMin.isBusy)
                 assertNull(enabledNoMin.error)
                 assertTrue(desktopFile.exists())
@@ -75,6 +103,7 @@ class LinuxStartupServiceTest {
                 service.setStartup(enabled = true, minimized = true).join()
                 val enabledMin = assertIs<StartupState.Ready>(service.state.value)
                 assertTrue(enabledMin.isEnabled)
+                assertTrue(enabledMin.isMinimized)
                 assertFalse(enabledMin.isBusy)
                 assertNull(enabledMin.error)
                 assertTrue(desktopFile.readText().contains("""Exec="/tmp/OpenAqua.AppImage" $STARTUP_MINIMIZED_ARG"""))
@@ -82,6 +111,7 @@ class LinuxStartupServiceTest {
                 service.setStartup(enabled = false, minimized = true).join()
                 val disabled = assertIs<StartupState.Ready>(service.state.value)
                 assertFalse(disabled.isEnabled)
+                assertFalse(disabled.isMinimized)
                 assertFalse(disabled.isBusy)
                 assertNull(disabled.error)
                 assertFalse(desktopFile.exists())

@@ -4,10 +4,12 @@ import co.touchlab.kermit.Logger
 import io.github.lamba92.openaqua.app.coroutine.CoroutineScopeProvider
 import io.github.lamba92.openaqua.app.coroutine.getScope
 import io.github.lamba92.openaqua.app.model.BaseAppDataDir
+import io.github.lamba92.openaqua.app.permission.WindowsCommandOutputResult
 import io.github.lamba92.openaqua.app.permission.WindowsCommandResult
 import io.github.lamba92.openaqua.app.permission.getCurrentExecutablePath
 import io.github.lamba92.openaqua.app.permission.getCurrentUserSidString
 import io.github.lamba92.openaqua.app.permission.runHiddenCommand
+import io.github.lamba92.openaqua.app.permission.runHiddenCommandCapturingStdout
 import io.github.lamba92.openaqua.kotlinx.io.deleteIfExists
 import io.github.lamba92.openaqua.kotlinx.io.resolve
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +58,7 @@ internal class WindowsStartupService(
             mutex.withLock {
                 state.update { current ->
                     when (current) {
-                        StartupState.Loading -> StartupState.Ready(isEnabled = false, isBusy = true)
+                        StartupState.Loading -> StartupState.Ready(isEnabled = false, isMinimized = false, isBusy = true)
                         is StartupState.Ready -> current.copy(isBusy = true, error = null)
                     }
                 }
@@ -68,13 +70,14 @@ internal class WindowsStartupService(
                             unregisterStartupTask()
                         }
                     }
-                val registered =
+                val (registered, isMinimized) =
                     withContext(Dispatchers.IO) {
-                        isTaskRegistered()
+                        queryTaskState()
                     }
                 state.value =
                     StartupState.Ready(
                         isEnabled = registered,
+                        isMinimized = isMinimized,
                         isBusy = false,
                         error = error,
                     )
@@ -83,13 +86,14 @@ internal class WindowsStartupService(
 
     private suspend fun refreshState() {
         mutex.withLock {
-            val registered =
+            val (registered, isMinimized) =
                 withContext(Dispatchers.IO) {
-                    isTaskRegistered()
+                    queryTaskState()
                 }
             state.value =
                 StartupState.Ready(
                     isEnabled = registered,
+                    isMinimized = isMinimized,
                     isBusy = false,
                     error = null,
                 )
@@ -103,6 +107,23 @@ internal class WindowsStartupService(
             WindowsCommandResult.ExecutableNotFound,
             is WindowsCommandResult.LaunchFailed,
             -> false
+        }
+
+    private fun queryTaskState(): Pair<Boolean, Boolean> =
+        when (val result = runHiddenCommandCapturingStdout("schtasks.exe", listOf("/Query", "/TN", taskName, "/XML"))) {
+            is WindowsCommandOutputResult.Exited -> {
+                if (result.exitCode == 0u) {
+                    true to parseWindowsStartupTaskMinimized(result.stdout)
+                } else {
+                    false to false
+                }
+            }
+
+            WindowsCommandOutputResult.ExecutableNotFound,
+            is WindowsCommandOutputResult.LaunchFailed,
+            -> {
+                false to false
+            }
         }
 
     private fun registerStartupTask(minimized: Boolean): StartupError? {
@@ -279,3 +300,19 @@ private fun escapeXmlText(value: String): String =
             }
         }
     }
+
+private val ARGUMENTS_TAG_REGEX =
+    Regex("<Arguments>(.*?)</Arguments>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+
+internal fun parseWindowsStartupTaskMinimized(xml: String): Boolean {
+    val rawArgs =
+        ARGUMENTS_TAG_REGEX
+            .find(xml)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.trim()
+            ?: return false
+    return rawArgs
+        .split(Regex("\\s+"))
+        .any { token -> token.trim('"') == STARTUP_MINIMIZED_ARG }
+}

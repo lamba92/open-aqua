@@ -295,7 +295,6 @@ fun GeneralSettingsContent(
                         onToggleRunAtStartup = {
                             onEvent(SettingsEvent.ToggleRunAtStartup(it))
                         },
-                        runAtStartupMinimized = state.storedData.runAtStartupMinimized,
                         onToggleRunAtStartupMinimized = {
                             onEvent(SettingsEvent.ToggleRunAtStartupMinimized(it))
                         },
@@ -772,7 +771,6 @@ private fun ChannelVisibilitySection(
 private fun WindowBehaviorSection(
     startupState: StartupState,
     onToggleRunAtStartup: (Boolean) -> Unit,
-    runAtStartupMinimized: Boolean,
     onToggleRunAtStartupMinimized: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -780,6 +778,7 @@ private fun WindowBehaviorSection(
     val metrics = OpenAquaTheme.metrics
     val readyStartup = startupState as? StartupState.Ready
     val isStartupEnabled = readyStartup?.isEnabled == true
+    val isStartupMinimized = readyStartup?.isMinimized == true
     val isStartupBusy = readyStartup?.isBusy == true
     val canModifyStartup = readyStartup != null && !isStartupBusy
 
@@ -827,7 +826,7 @@ private fun WindowBehaviorSection(
         SettingToggleRow(
             title = stringResource(Res.string.settings_start_minimized_title),
             description = stringResource(Res.string.settings_start_minimized_desc),
-            checked = runAtStartupMinimized && isStartupEnabled,
+            checked = isStartupMinimized && isStartupEnabled,
             onCheckedChange = onToggleRunAtStartupMinimized,
             enabled = isStartupEnabled && canModifyStartup,
         )

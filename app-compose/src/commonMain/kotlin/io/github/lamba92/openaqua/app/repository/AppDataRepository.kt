@@ -118,10 +118,6 @@ class AppDataRepository(
         update { it.copy(hideUnconfiguredVirtualSensors = hide) }
     }
 
-    fun setRunAtStartupMinimized(minimized: Boolean) {
-        update { it.copy(runAtStartupMinimized = minimized) }
-    }
-
     fun openDataFolder() {
         coroutineScope.launch {
             baseAppDataDir.path.openInDesktopEnvironment()

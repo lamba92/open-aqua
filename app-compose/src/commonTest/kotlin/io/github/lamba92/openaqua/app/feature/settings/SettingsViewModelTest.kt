@@ -33,6 +33,7 @@ class SettingsViewModelTest {
 
     private class FakeStartupService(
         initialEnabled: Boolean = false,
+        initialMinimized: Boolean = false,
     ) : StartupService {
         data class Call(
             val enabled: Boolean,
@@ -42,7 +43,7 @@ class SettingsViewModelTest {
         val calls = mutableListOf<Call>()
         override val state =
             MutableStateFlow<StartupState>(
-                StartupState.Ready(isEnabled = initialEnabled),
+                StartupState.Ready(isEnabled = initialEnabled, isMinimized = initialMinimized),
             )
 
         override fun setStartup(
@@ -50,7 +51,11 @@ class SettingsViewModelTest {
             minimized: Boolean,
         ): Job {
             calls += Call(enabled = enabled, minimized = minimized)
-            state.value = StartupState.Ready(isEnabled = enabled)
+            state.value =
+                StartupState.Ready(
+                    isEnabled = enabled,
+                    isMinimized = if (enabled) minimized else false,
+                )
             return Job().apply { complete() }
         }
     }
@@ -87,41 +92,58 @@ class SettingsViewModelTest {
                     viewModel.state.first { it is SettingsState.Ready }
                 }
 
-                // Toggling runAtStartupMinimized while startup is disabled updates storedData only.
+                // Toggling runAtStartupMinimized while startup is disabled is a no-op.
                 viewModel.onEvent(SettingsEvent.ToggleRunAtStartupMinimized(true)).join()
                 assertEquals(emptyList(), startupService.calls)
-                val readyAfterPref =
-                    withTimeout(5.seconds) {
-                        viewModel.state
-                            .first { it is SettingsState.Ready && it.storedData.runAtStartupMinimized }
-                    } as SettingsState.Ready
-                assertTrue(readyAfterPref.storedData.runAtStartupMinimized)
+                val stillDisabled =
+                    assertIs<StartupState.Ready>(
+                        (viewModel.state.value as SettingsState.Ready).startupState,
+                    )
+                assertFalse(stillDisabled.isEnabled)
+                assertFalse(stillDisabled.isMinimized)
 
-                // Enabling startup uses the stored runAtStartupMinimized setting.
+                // Enabling startup uses the current OS minimized state (false by default).
                 viewModel.onEvent(SettingsEvent.ToggleRunAtStartup(true)).join()
-                assertEquals(listOf(FakeStartupService.Call(enabled = true, minimized = true)), startupService.calls)
+                assertEquals(listOf(FakeStartupService.Call(enabled = true, minimized = false)), startupService.calls)
                 val readyAfterEnable =
                     withTimeout(5.seconds) {
                         viewModel.state.first {
                             it is SettingsState.Ready && (it.startupState as? StartupState.Ready)?.isEnabled == true
                         }
                     } as SettingsState.Ready
-                assertTrue(assertIs<StartupState.Ready>(readyAfterEnable.startupState).isEnabled)
+                val enabledState = assertIs<StartupState.Ready>(readyAfterEnable.startupState)
+                assertTrue(enabledState.isEnabled)
+                assertFalse(enabledState.isMinimized)
 
-                // Updating runAtStartupMinimized while enabled re-registers startup with the new flag.
+                // Enabling minimized while startup is active updates StartupService and StartupState.
+                viewModel.onEvent(SettingsEvent.ToggleRunAtStartupMinimized(true)).join()
+                val readyAfterMinTrue =
+                    withTimeout(5.seconds) {
+                        viewModel.state.first {
+                            it is SettingsState.Ready && (it.startupState as? StartupState.Ready)?.isMinimized == true
+                        }
+                    } as SettingsState.Ready
+                assertTrue(assertIs<StartupState.Ready>(readyAfterMinTrue.startupState).isMinimized)
+
+                // Disabling minimized while startup is active re-registers without minimized flag.
                 viewModel.onEvent(SettingsEvent.ToggleRunAtStartupMinimized(false)).join()
-                withTimeout(5.seconds) {
-                    viewModel.state.first { it is SettingsState.Ready && !it.storedData.runAtStartupMinimized }
-                }
+                val readyAfterMinFalse =
+                    withTimeout(5.seconds) {
+                        viewModel.state.first {
+                            it is SettingsState.Ready && (it.startupState as? StartupState.Ready)?.isMinimized == false
+                        }
+                    } as SettingsState.Ready
+                assertFalse(assertIs<StartupState.Ready>(readyAfterMinFalse.startupState).isMinimized)
                 assertEquals(
                     listOf(
+                        FakeStartupService.Call(enabled = true, minimized = false),
                         FakeStartupService.Call(enabled = true, minimized = true),
                         FakeStartupService.Call(enabled = true, minimized = false),
                     ),
                     startupService.calls,
                 )
 
-                // Disabling startup unregisters the task.
+                // Disabling startup unregisters the task and resets isMinimized to false.
                 viewModel.onEvent(SettingsEvent.ToggleRunAtStartup(false)).join()
                 assertEquals(
                     FakeStartupService.Call(enabled = false, minimized = false),
@@ -133,7 +155,9 @@ class SettingsViewModelTest {
                             it is SettingsState.Ready && (it.startupState as? StartupState.Ready)?.isEnabled == false
                         }
                     } as SettingsState.Ready
-                assertFalse(assertIs<StartupState.Ready>(readyAfterDisable.startupState).isEnabled)
+                val disabledState = assertIs<StartupState.Ready>(readyAfterDisable.startupState)
+                assertFalse(disabledState.isEnabled)
+                assertFalse(disabledState.isMinimized)
             } finally {
                 scopeProvider.cancelAll()
                 cleanupTempDir(tempDir)
@@ -147,7 +171,7 @@ class SettingsViewModelTest {
             val tempDir = newTempDir()
             try {
                 val appDataRepository = AppDataRepository(scopeProvider, tempDir)
-                val startupService = FakeStartupService(initialEnabled = true)
+                val startupService = FakeStartupService(initialEnabled = true, initialMinimized = true)
                 val viewModel =
                     SettingsViewModel(
                         appDataRepository = appDataRepository,
@@ -160,11 +184,6 @@ class SettingsViewModelTest {
                 withTimeout(5.seconds) {
                     viewModel.state.first { it is SettingsState.Ready }
                 }
-                viewModel.onEvent(SettingsEvent.ToggleRunAtStartupMinimized(true)).join()
-                withTimeout(5.seconds) {
-                    viewModel.state.first { it is SettingsState.Ready && it.storedData.runAtStartupMinimized }
-                }
-                startupService.calls.clear()
 
                 viewModel.onEvent(SettingsEvent.ConfirmRestoreDefaults).join()
                 assertEquals(listOf(FakeStartupService.Call(enabled = false, minimized = false)), startupService.calls)
@@ -172,12 +191,12 @@ class SettingsViewModelTest {
                     withTimeout(5.seconds) {
                         viewModel.state.first {
                             it is SettingsState.Ready &&
-                                !it.storedData.runAtStartupMinimized &&
                                 (it.startupState as? StartupState.Ready)?.isEnabled == false
                         }
                     } as SettingsState.Ready
-                assertFalse(ready.storedData.runAtStartupMinimized)
-                assertFalse(assertIs<StartupState.Ready>(ready.startupState).isEnabled)
+                val startupReady = assertIs<StartupState.Ready>(ready.startupState)
+                assertFalse(startupReady.isEnabled)
+                assertFalse(startupReady.isMinimized)
             } finally {
                 scopeProvider.cancelAll()
                 cleanupTempDir(tempDir)

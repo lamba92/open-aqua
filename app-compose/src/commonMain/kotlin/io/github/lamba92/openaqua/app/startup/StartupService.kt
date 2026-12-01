@@ -14,6 +14,7 @@ sealed interface StartupState {
 
     data class Ready(
         val isEnabled: Boolean,
+        val isMinimized: Boolean = false,
         val isBusy: Boolean = false,
         val error: StartupError? = null,
     ) : StartupState

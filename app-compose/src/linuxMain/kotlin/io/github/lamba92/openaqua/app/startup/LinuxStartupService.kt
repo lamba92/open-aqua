@@ -9,6 +9,7 @@ import io.github.lamba92.openaqua.kotlinx.io.atomicWriteText
 import io.github.lamba92.openaqua.kotlinx.io.createDirectories
 import io.github.lamba92.openaqua.kotlinx.io.deleteIfExists
 import io.github.lamba92.openaqua.kotlinx.io.exists
+import io.github.lamba92.openaqua.kotlinx.io.readText
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
@@ -55,7 +56,7 @@ internal class LinuxStartupService(
             mutex.withLock {
                 state.update { current ->
                     when (current) {
-                        StartupState.Loading -> StartupState.Ready(isEnabled = false, isBusy = true)
+                        StartupState.Loading -> StartupState.Ready(isEnabled = false, isMinimized = false, isBusy = true)
                         is StartupState.Ready -> current.copy(isBusy = true, error = null)
                     }
                 }
@@ -67,13 +68,14 @@ internal class LinuxStartupService(
                             removeAutostartEntry()
                         }
                     }
-                val isRegistered =
+                val (isRegistered, isMinimized) =
                     withContext(Dispatchers.IO) {
-                        desktopFileProvider().exists()
+                        readRegistrationState()
                     }
                 state.value =
                     StartupState.Ready(
                         isEnabled = isRegistered,
+                        isMinimized = isMinimized,
                         isBusy = false,
                         error = error,
                     )
@@ -82,17 +84,33 @@ internal class LinuxStartupService(
 
     private suspend fun refreshState() {
         mutex.withLock {
-            val isRegistered =
+            val (isRegistered, isMinimized) =
                 withContext(Dispatchers.IO) {
-                    desktopFileProvider().exists()
+                    readRegistrationState()
                 }
             state.value =
                 StartupState.Ready(
                     isEnabled = isRegistered,
+                    isMinimized = isMinimized,
                     isBusy = false,
                     error = null,
                 )
         }
+    }
+
+    private fun readRegistrationState(): Pair<Boolean, Boolean> {
+        val desktopFile = desktopFileProvider()
+        if (!desktopFile.exists()) {
+            return false to false
+        }
+        val isMinimized =
+            try {
+                parseLinuxAutostartMinimized(desktopFile.readText())
+            } catch (e: Exception) {
+                logger.w(e) { "Failed to read Linux autostart entry for minimized state" }
+                false
+            }
+        return true to isMinimized
     }
 
     private fun writeAutostartEntry(minimized: Boolean): StartupError? {
@@ -191,4 +209,60 @@ private fun quoteDesktopExecArg(arg: String): String {
             }
         }
     return "\"$escaped\""
+}
+
+internal fun parseLinuxAutostartMinimized(desktopEntryContent: String): Boolean {
+    val execValue =
+        desktopEntryContent
+            .lineSequence()
+            .map { it.trim() }
+            .firstOrNull { line -> !line.startsWith('#') && line.startsWith("Exec=") }
+            ?.removePrefix("Exec=")
+            ?: return false
+    return tokenizeDesktopExecArgs(execValue).drop(1).any { it == STARTUP_MINIMIZED_ARG }
+}
+
+private fun tokenizeDesktopExecArgs(execValue: String): List<String> {
+    val tokens = mutableListOf<String>()
+    val current = StringBuilder()
+    var inQuotes = false
+    var escaped = false
+    var hasToken = false
+
+    for (ch in execValue) {
+        if (escaped) {
+            current.append(ch)
+            escaped = false
+            hasToken = true
+            continue
+        }
+        when {
+            inQuotes && ch == '\\' -> {
+                escaped = true
+                hasToken = true
+            }
+
+            ch == '"' -> {
+                inQuotes = !inQuotes
+                hasToken = true
+            }
+
+            !inQuotes && ch.isWhitespace() -> {
+                if (hasToken) {
+                    tokens += current.toString()
+                    current.clear()
+                    hasToken = false
+                }
+            }
+
+            else -> {
+                current.append(ch)
+                hasToken = true
+            }
+        }
+    }
+    if (hasToken) {
+        tokens += current.toString()
+    }
+    return tokens
 }
