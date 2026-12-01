@@ -35,7 +35,6 @@ import open_aqua.app_compose.generated.resources.sensor_channel_name
 import open_aqua.app_compose.generated.resources.sensor_coolant_name
 import open_aqua.app_compose.generated.resources.sensor_virtual_name
 import org.jetbrains.compose.resources.stringResource
-import kotlin.jvm.JvmInline
 
 @Serializable
 enum class CommonDeviceTab {
@@ -52,7 +51,6 @@ sealed interface ChannelName {
 
     @Serializable(with = Custom.Serializer::class)
     @SerialName("custom")
-    @JvmInline
     value class Custom(
         val value: String,
     ) : ChannelName {

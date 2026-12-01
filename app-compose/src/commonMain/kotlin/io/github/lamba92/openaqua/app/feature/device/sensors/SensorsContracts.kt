@@ -9,7 +9,6 @@ import io.github.lamba92.openaqua.app.model.VirtualSensorFeedSource
 import io.github.lamba92.openaqua.model.device.DeviceId
 import io.github.lamba92.openaqua.model.device.SensorChannelKind
 import io.github.lamba92.openaqua.model.host.HostSensorId
-import kotlin.jvm.JvmInline
 
 sealed interface VirtualSensorFeedDraft {
     data object None : VirtualSensorFeedDraft
@@ -110,7 +109,6 @@ sealed interface SensorsUiState {
 }
 
 sealed interface SensorsUiEvent {
-    @JvmInline
     value class SelectSensor(
         val channel: Int,
     ) : SensorsUiEvent
@@ -132,12 +130,10 @@ sealed interface SensorsUiEvent {
         val draft: VirtualSensorFeedDraft,
     ) : SensorsUiEvent
 
-    @JvmInline
     value class ApplyVirtualFeed(
         val channel: Int,
     ) : SensorsUiEvent
 
-    @JvmInline
     value class DiscardVirtualFeedDraft(
         val channel: Int,
     ) : SensorsUiEvent
@@ -147,12 +143,10 @@ sealed interface SensorsUiEvent {
         val offset: Double,
     ) : SensorsUiEvent
 
-    @JvmInline
     value class FlashOffset(
         val channel: Int,
     ) : SensorsUiEvent
 
-    @JvmInline
     value class DiscardOffsetDraft(
         val channel: Int,
     ) : SensorsUiEvent

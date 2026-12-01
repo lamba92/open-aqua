@@ -39,11 +39,6 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
 
 @OptIn(ExperimentalForeignApi::class)
 fun renderScreenshots(
@@ -111,19 +106,11 @@ private fun ApplicationScope.ScreenshotRunner(
                         val snapshot = backend.snapshotBgra()
                         if (snapshot != null) {
                             val (width, height, bytes) = snapshot
-                            val imageInfo =
-                                ImageInfo(
-                                    width = width,
-                                    height = height,
-                                    colorType = ColorType.BGRA_8888,
-                                    alphaType = ColorAlphaType.PREMUL,
-                                )
-                            val skiaImage = Image.makeRaster(imageInfo, bytes, width * 4)
-                            val data = skiaImage.encodeToData(EncodedImageFormat.JPEG, quality)
-                            if (data != null) {
+                            val encodedBytes = encodeBgraToJpeg(width, height, bytes, quality)
+                            if (encodedBytes != null) {
                                 val targetFile = outputDir.resolve(stateToSave.filename)
                                 SystemFileSystem.sink(targetFile).buffered().use { sink ->
-                                    sink.write(data.bytes)
+                                    sink.write(encodedBytes)
                                 }
                                 println("Saved screenshot: ${stateToSave.filename}")
                             } else {

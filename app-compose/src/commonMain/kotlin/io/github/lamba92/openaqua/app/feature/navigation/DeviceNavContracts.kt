@@ -8,7 +8,6 @@ import io.github.lamba92.openaqua.app.repository.DeviceState
 import io.github.lamba92.openaqua.model.device.DeviceId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.jvm.JvmInline
 
 sealed interface NavigationTargets {
     data object Loading : NavigationTargets
@@ -72,17 +71,14 @@ data class DeviceNavState(
 sealed interface DeviceNavEvent {
     data object SelectHost : DeviceNavEvent
 
-    @JvmInline
     value class SelectHostTab(
         val tab: HostTab,
     ) : DeviceNavEvent
 
-    @JvmInline
     value class SelectDevice(
         val deviceId: DeviceId,
     ) : DeviceNavEvent
 
-    @JvmInline
     value class SelectTab(
         val tab: CommonDeviceTab,
     ) : DeviceNavEvent
@@ -93,14 +89,12 @@ sealed interface DeviceNavEvent {
 
     data object SelectAbout : DeviceNavEvent
 
-    @JvmInline
     value class SelectAboutTab(
         val tab: AboutTab,
     ) : DeviceNavEvent
 
     data object SelectSettings : DeviceNavEvent
 
-    @JvmInline
     value class SelectSettingsTab(
         val tab: SettingsTab,
     ) : DeviceNavEvent

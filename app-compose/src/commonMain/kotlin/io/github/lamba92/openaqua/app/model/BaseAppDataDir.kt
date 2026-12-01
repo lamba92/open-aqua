@@ -3,24 +3,19 @@ package io.github.lamba92.openaqua.app.model
 import io.github.lamba92.openaqua.kotlinx.io.createDirectories
 import io.github.lamba92.openaqua.kotlinx.io.resolve
 import kotlinx.io.files.Path
-import kotlin.jvm.JvmInline
 
-@JvmInline
 value class AppConfigFile(
     val path: Path,
 )
 
-@JvmInline
 value class AppLockFile(
     val path: Path,
 )
 
-@JvmInline
 value class AppPortFile(
     val path: Path,
 )
 
-@JvmInline
 value class BaseAppDataDir(
     val path: Path,
 ) {

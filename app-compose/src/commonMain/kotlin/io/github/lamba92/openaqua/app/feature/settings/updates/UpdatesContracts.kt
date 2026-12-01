@@ -1,7 +1,5 @@
 package io.github.lamba92.openaqua.app.feature.settings.updates
 
-import kotlin.jvm.JvmInline
-
 sealed interface UpdatesState {
     data object Idle : UpdatesState
 
@@ -27,7 +25,6 @@ sealed interface UpdatesState {
 sealed interface UpdatesEvent {
     data object CheckForUpdates : UpdatesEvent
 
-    @JvmInline
     value class OpenReleaseUrl(
         val url: String,
     ) : UpdatesEvent

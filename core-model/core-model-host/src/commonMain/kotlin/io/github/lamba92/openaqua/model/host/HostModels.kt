@@ -2,10 +2,8 @@ package io.github.lamba92.openaqua.model.host
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.jvm.JvmInline
 
 @Serializable
-@JvmInline
 value class HostDeviceId(
     val value: String,
 ) {
@@ -21,7 +19,6 @@ value class HostDeviceId(
 }
 
 @Serializable
-@JvmInline
 value class HostSensorId(
     val value: String,
 ) {
@@ -37,7 +34,6 @@ value class HostSensorId(
 }
 
 @Serializable
-@JvmInline
 value class HostFanId(
     val value: String,
 ) {

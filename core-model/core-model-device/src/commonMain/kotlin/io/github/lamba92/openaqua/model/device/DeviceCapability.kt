@@ -1,7 +1,6 @@
 package io.github.lamba92.openaqua.model.device
 
 import kotlinx.serialization.Serializable
-import kotlin.jvm.JvmInline
 
 /**
  * Kind of display panel integrated into or connected to the device.
@@ -473,7 +472,6 @@ sealed interface DeviceCapability {
          * @property kind Display panel type.
          */
         @Serializable
-        @JvmInline
         value class ReadOnly(
             override val kind: DisplayKind = DisplayKind.OLED,
         ) : Display

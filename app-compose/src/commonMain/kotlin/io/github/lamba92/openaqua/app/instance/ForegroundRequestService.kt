@@ -40,7 +40,6 @@ import platform.posix.S_IRUSR
 import platform.posix.S_IWUSR
 import platform.posix.close
 import platform.posix.open
-import kotlin.jvm.JvmInline
 import kotlin.native.runtime.Debugging
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
@@ -51,7 +50,6 @@ import io.ktor.server.cio.CIO as ServerCIO
 sealed interface AcquisitionResult {
     data object Success : AcquisitionResult
 
-    @JvmInline
     value class AppAlreadyOpen(
         val port: Int,
     ) : AcquisitionResult

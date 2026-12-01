@@ -5,14 +5,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.compose.sdl.res.preferredLocaleTagsProvider
-import kotlin.jvm.JvmInline
 
 val LocalAppLocale = staticCompositionLocalOf<Locale> { error("Locale not provided") }
 
 sealed interface Locale {
     object System : Locale
 
-    @JvmInline
     value class Tag(
         val value: String,
     ) : Locale

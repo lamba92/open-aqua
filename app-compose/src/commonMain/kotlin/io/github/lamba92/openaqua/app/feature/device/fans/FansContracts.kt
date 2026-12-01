@@ -11,7 +11,6 @@ import io.github.lamba92.openaqua.model.device.FanChannelConfig
 import io.github.lamba92.openaqua.model.device.FanLimits
 import io.github.lamba92.openaqua.model.device.FixedFanConfig
 import io.github.lamba92.openaqua.model.device.TargetTempFanConfig
-import kotlin.jvm.JvmInline
 
 enum class CurveMode {
     FIXED,
@@ -224,7 +223,6 @@ sealed interface FansUiState {
 }
 
 sealed interface FansUiEvent {
-    @JvmInline
     value class SelectFan(
         val channel: Int,
     ) : FansUiEvent
@@ -250,79 +248,64 @@ sealed interface FansUiEvent {
 sealed interface CurveStudioEvent : FansUiEvent {
     data object ToggleHideDisconnectedSensors : CurveStudioEvent
 
-    @JvmInline
     value class ChangeMode(
         val mode: CurveMode,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeFixedPwm(
         val pwm: Double,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeSensorIndex(
         val sensorIndex: Int,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeTMin(
         val tMin: Double,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeTMax(
         val tMax: Double,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangePMin(
         val pMin: Double,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangePMax(
         val pMax: Double,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeShape(
         val shape: Double,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeCopySource(
         val sourceChannel: Int,
     ) : CurveStudioEvent
 
-    @JvmInline
     value class ChangeTargetTemp(
         val targetTemp: Double,
     ) : CurveStudioEvent
 }
 
 sealed interface FanLimitsEvent : FansUiEvent {
-    @JvmInline
     value class ChangeMinPower(
         val minPowerPercent: Double,
     ) : FanLimitsEvent
 
-    @JvmInline
     value class ChangeMaxPower(
         val maxPowerPercent: Double,
     ) : FanLimitsEvent
 
-    @JvmInline
     value class ChangeFallbackPower(
         val fallbackPowerPercent: Double,
     ) : FanLimitsEvent
 
-    @JvmInline
     value class ChangeStartBoost(
         val startBoost: Boolean,
     ) : FanLimitsEvent
 
-    @JvmInline
     value class ChangeHoldMinPower(
         val holdMinPower: Boolean,
     ) : FanLimitsEvent

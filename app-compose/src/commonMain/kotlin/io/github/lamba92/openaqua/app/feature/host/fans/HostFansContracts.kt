@@ -5,7 +5,6 @@ import io.github.lamba92.openaqua.app.model.HostFanConfig
 import io.github.lamba92.openaqua.app.model.SensorSource
 import io.github.lamba92.openaqua.model.host.HostFanId
 import io.github.lamba92.openaqua.model.host.HostFanTelemetry
-import kotlin.jvm.JvmInline
 
 data class AvailableSensorItem(
     val source: SensorSource,
@@ -58,7 +57,6 @@ val HostFansUiState.Ready.pendingFans: Map<HostFanItem, HostFanConfig>
             }.toMap()
 
 sealed interface HostFansUiEvent {
-    @JvmInline
     value class SelectFan(
         val id: HostFanId,
     ) : HostFansUiEvent
@@ -73,7 +71,6 @@ sealed interface HostFansUiEvent {
         val config: HostFanConfig,
     ) : HostFansUiEvent
 
-    @JvmInline
     value class DiscardFanDraft(
         val id: HostFanId,
     ) : HostFansUiEvent
