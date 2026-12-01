@@ -112,7 +112,7 @@ internal fun runHiddenCommand(
             mask = (SEE_MASK_NOCLOSEPROCESS or SEE_MASK_FLAG_NO_UI).toUInt(),
         )
     if (handle == null) {
-      return when (val error = GetLastError()) {
+        return when (val error = GetLastError()) {
             ERROR_FILE_NOT_FOUND.toUInt(),
             ERROR_PATH_NOT_FOUND.toUInt(),
             -> WindowsCommandResult.ExecutableNotFound

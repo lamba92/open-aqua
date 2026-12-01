@@ -50,7 +50,6 @@ class HostFanControlService(
     coroutineScopeProvider: CoroutineScopeProvider,
     private val streamRetryDelay: Duration = 2.seconds,
 ) {
-
     private val coroutineScope = coroutineScopeProvider.getScope(Dispatchers.Default)
     private val logger = coroutineScope.logger
 
