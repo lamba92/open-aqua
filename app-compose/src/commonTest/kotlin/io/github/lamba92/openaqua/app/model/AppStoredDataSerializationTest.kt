@@ -63,4 +63,27 @@ class AppStoredDataSerializationTest {
         val decoded = json.decodeFromString<VirtualSensorFeedSource>(sourceJson)
         assertEquals(source, decoded)
     }
+
+    @Test
+    fun testAppStoredDataRunAtStartupMinimizedRoundTrip() {
+        val stored = AppStoredData(runAtStartupMinimized = true)
+        val encoded = json.encodeToString(stored)
+        assertTrue(encoded.contains("runAtStartupMinimized"))
+
+        val decoded = json.decodeFromString<AppStoredData>(encoded)
+        assertEquals(stored, decoded)
+    }
+
+    @Test
+    fun testAppStoredDataLegacyJsonIgnoresRemovedTrayKeys() {
+        val legacyJson =
+            """
+            {
+              "minimizeToTrayOnClose": true,
+              "startMinimized": true
+            }
+            """.trimIndent()
+        val decoded = json.decodeFromString<AppStoredData>(legacyJson)
+        assertEquals(false, decoded.runAtStartupMinimized)
+    }
 }

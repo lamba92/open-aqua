@@ -8,6 +8,8 @@ import io.github.lamba92.openaqua.app.mvi.MVIViewModel
 import io.github.lamba92.openaqua.app.permission.HardwareAccessService
 import io.github.lamba92.openaqua.app.permission.HardwareAccessState
 import io.github.lamba92.openaqua.app.repository.AppDataRepository
+import io.github.lamba92.openaqua.app.startup.StartupService
+import io.github.lamba92.openaqua.app.startup.StartupState
 import io.github.lamba92.openaqua.app.util.openUrlInBrowser
 import io.github.lamba92.openaqua.kotlinx.io.exists
 import kotlinx.coroutines.Job
@@ -27,6 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 class SettingsViewModel(
     private val appDataRepository: AppDataRepository,
     private val hardwareAccessService: HardwareAccessService,
+    private val startupService: StartupService,
     val baseAppDataDir: BaseAppDataDir,
     scopeProvider: CoroutineScopeProvider,
 ) : MVIViewModel<SettingsState, SettingsEvent, SettingsEffect> {
@@ -46,13 +49,15 @@ class SettingsViewModel(
         combine(
             readyFlow,
             hardwareAccessService.state,
-        ) { ready, accessState ->
+            startupService.state,
+        ) { ready, accessState, startupState ->
             state.update { current ->
                 when (current) {
                     SettingsState.Loading -> {
                         SettingsState.Ready(
                             osSettings = accessState.toCurrentOSSettings(),
                             storedData = ready.data,
+                            startupState = startupState,
                             dataFolderPath = baseAppDataDir.path.toString(),
                         )
                     }
@@ -62,6 +67,7 @@ class SettingsViewModel(
                         current.copy(
                             osSettings = accessState.toCurrentOSSettings(isRemoving),
                             storedData = ready.data,
+                            startupState = startupState,
                         )
                     }
                 }
@@ -93,6 +99,10 @@ class SettingsViewModel(
                         if (current is SettingsState.Ready) current.copy(showResetConfirmationDialog = false) else current
                     }
                     appDataRepository.resetToDefaults()
+                    val isStartupEnabled = (startupService.state.value as? StartupState.Ready)?.isEnabled == true
+                    if (isStartupEnabled) {
+                        startupService.setStartup(enabled = false, minimized = false).join()
+                    }
                 }
 
                 SettingsEvent.RequestRemoveUdevRule -> {
@@ -169,12 +179,29 @@ class SettingsViewModel(
                     appDataRepository.update { it.copy(hideUnconfiguredVirtualSensors = event.hide) }
                 }
 
-                is SettingsEvent.ToggleMinimizeToTrayOnClose -> {
-                    appDataRepository.update { it.copy(minimizeToTrayOnClose = event.minimize) }
+                is SettingsEvent.ToggleRunAtStartup -> {
+                    val currentMinimized =
+                        (appDataRepository.state.value as? AppDataRepository.State.Ready)
+                            ?.data
+                            ?.runAtStartupMinimized
+                            ?: false
+                    startupService
+                        .setStartup(
+                            enabled = event.enabled,
+                            minimized = currentMinimized,
+                        ).join()
                 }
 
-                is SettingsEvent.ToggleStartMinimized -> {
-                    appDataRepository.update { it.copy(startMinimized = event.startMinimized) }
+                is SettingsEvent.ToggleRunAtStartupMinimized -> {
+                    appDataRepository.setRunAtStartupMinimized(event.minimized)
+                    val isStartupEnabled = (startupService.state.value as? StartupState.Ready)?.isEnabled == true
+                    if (isStartupEnabled) {
+                        startupService
+                            .setStartup(
+                                enabled = true,
+                                minimized = event.minimized,
+                            ).join()
+                    }
                 }
             }
         }

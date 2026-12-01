@@ -2,10 +2,10 @@ package io.github.lamba92.openaqua.app.feature.settings
 
 import io.github.lamba92.openaqua.app.model.AppLanguage
 import io.github.lamba92.openaqua.app.model.AppStoredData
+import io.github.lamba92.openaqua.app.startup.StartupState
 import io.github.lamba92.openaqua.app.theme.AppFontFamily
 import io.github.lamba92.openaqua.app.theme.AppMetricsScale
 import io.github.lamba92.openaqua.theme.AppColorScheme
-import kotlin.jvm.JvmInline
 
 enum class SettingsTab {
     GENERAL,
@@ -31,6 +31,7 @@ sealed interface SettingsState {
         val dataFolderPath: String,
         val storedData: AppStoredData,
         val osSettings: CurrentOSSettings,
+        val startupState: StartupState,
     ) : SettingsState
 }
 
@@ -49,59 +50,48 @@ sealed interface SettingsEvent {
 
     data object ConfirmRemoveUdevRule : SettingsEvent
 
-    @JvmInline
     value class SelectColorScheme(
         val scheme: AppColorScheme,
     ) : SettingsEvent
 
-    @JvmInline
     value class SelectMetricsScale(
         val scale: AppMetricsScale,
     ) : SettingsEvent
 
-    @JvmInline
     value class SetFontSp(
         val sp: Int,
     ) : SettingsEvent
 
-    @JvmInline
     value class SelectFontFamily(
         val family: AppFontFamily,
     ) : SettingsEvent
 
-    @JvmInline
     value class SelectLanguage(
         val language: AppLanguage,
     ) : SettingsEvent
 
-    @JvmInline
     value class ToggleHideDisconnectedFans(
         val hide: Boolean,
     ) : SettingsEvent
 
-    @JvmInline
     value class ToggleHideDisconnectedSensorsInFans(
         val hide: Boolean,
     ) : SettingsEvent
 
-    @JvmInline
     value class ToggleHideDisconnectedSensors(
         val hide: Boolean,
     ) : SettingsEvent
 
-    @JvmInline
     value class ToggleHideUnconfiguredVirtualSensors(
         val hide: Boolean,
     ) : SettingsEvent
 
-    @JvmInline
-    value class ToggleMinimizeToTrayOnClose(
-        val minimize: Boolean,
+    value class ToggleRunAtStartup(
+        val enabled: Boolean,
     ) : SettingsEvent
 
-    @JvmInline
-    value class ToggleStartMinimized(
-        val startMinimized: Boolean,
+    value class ToggleRunAtStartupMinimized(
+        val minimized: Boolean,
     ) : SettingsEvent
 }
 

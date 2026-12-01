@@ -225,13 +225,14 @@
     <string name="settings_hide_unconfigured_virtual_sensors_title">Nascondi sensori virtuali non configurati</string>
     <string name="settings_hide_unconfigured_virtual_sensors_desc">Nascondi gli slot per sensori virtuali software che non hanno ancora ricevuto telemetria termica dall'host</string>
 
-    <!-- Window & System Tray Settings -->
-    <string name="settings_window_behavior_title">Finestra &amp; Barra delle Applicazioni</string>
-    <string name="settings_window_behavior_desc">Configura il comportamento di avvio dell'applicazione e la minimizzazione nella barra delle applicazioni</string>
-    <string name="settings_minimize_to_tray_on_close_title">Minimizza nella barra di sistema alla chiusura</string>
-    <string name="settings_minimize_to_tray_on_close_desc">Mantieni OpenAqua in esecuzione nell'area di notifica quando chiudi la finestra</string>
-    <string name="settings_start_minimized_title">Avvia minimizzato nella barra di sistema</string>
-    <string name="settings_start_minimized_desc">Avvia OpenAqua nascosto nell'area di notifica invece di aprire la finestra principale</string>
+    <!-- Startup & System Tray Settings -->
+    <string name="settings_window_behavior_title">Avvio &amp; Area di notifica</string>
+    <string name="settings_window_behavior_desc">Configura l&apos;avvio automatico. Chiudendo la finestra, OpenAqua resta in esecuzione nell&apos;area di notifica.</string>
+    <string name="settings_run_at_startup_title">Esegui all&apos;avvio</string>
+    <string name="settings_run_at_startup_desc">Avvia automaticamente OpenAqua quando accedi al computer</string>
+    <string name="settings_run_at_startup_error">Impossibile aggiornare la configurazione di avvio del sistema. Controlla i log per i dettagli.</string>
+    <string name="settings_start_minimized_title">Esegui all&apos;avvio minimizzato</string>
+    <string name="settings_start_minimized_desc">Avvia OpenAqua nascosto nell&apos;area di notifica quando viene avviato automaticamente</string>
     <string name="tray_menu_open">Apri OpenAqua</string>
     <string name="tray_menu_exit">Esci</string>
 

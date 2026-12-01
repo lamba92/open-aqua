@@ -176,6 +176,7 @@ val commonAppModule =
             SettingsViewModel(
                 appDataRepository = instance(),
                 hardwareAccessService = instance(),
+                startupService = instance(),
                 scopeProvider = instance(),
                 baseAppDataDir = instance(),
             )

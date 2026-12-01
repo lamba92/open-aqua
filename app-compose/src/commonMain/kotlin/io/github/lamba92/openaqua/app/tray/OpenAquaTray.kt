@@ -13,24 +13,21 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ApplicationScope.OpenAquaTray(
-    enabled: Boolean = true,
     onOpen: () -> Unit,
     onExit: () -> Unit,
 ) {
-    if (enabled) {
-        Tray(
-            icon = painterResource(Res.drawable.ic_tray_icon),
-            tooltip = stringResource(Res.string.window_title),
-        ) {
-            Item(
-                text = stringResource(Res.string.tray_menu_open),
-                onClick = onOpen,
-            )
-            Separator()
-            Item(
-                text = stringResource(Res.string.tray_menu_exit),
-                onClick = onExit,
-            )
-        }
+    Tray(
+        icon = painterResource(Res.drawable.ic_tray_icon),
+        tooltip = stringResource(Res.string.window_title),
+    ) {
+        Item(
+            text = stringResource(Res.string.tray_menu_open),
+            onClick = onOpen,
+        )
+        Separator()
+        Item(
+            text = stringResource(Res.string.tray_menu_exit),
+            onClick = onExit,
+        )
     }
 }

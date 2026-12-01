@@ -54,12 +54,10 @@ fun ApplicationScope.OpenAquaApp(
             is AppDataRepository.State.Ready -> state.data
         }
 
-    val isTrayEnabled = storedData.minimizeToTrayOnClose || startMinimized
-    val shouldStartMinimized = isTrayEnabled && (startMinimized || storedData.startMinimized)
     val windowState =
         rememberWindowState(
             placement = storedData.windowState.placement,
-            isMinimized = shouldStartMinimized,
+            isMinimized = startMinimized,
             position = storedData.windowState.toPosition(),
             size = storedData.windowState.toSize(),
         )
@@ -92,35 +90,27 @@ fun ApplicationScope.OpenAquaApp(
         }
     }
 
-    if (isTrayEnabled) {
-        remember {
-            if (!ensureSdlVideoInitialized()) {
-                mainLogger.e { "Failed to initialize SDL video subsystem for system tray" }
-            }
+    remember {
+        if (!ensureSdlVideoInitialized()) {
+            mainLogger.e { "Failed to initialize SDL video subsystem for system tray" }
         }
-        OpenAquaTray(
-            enabled = isTrayEnabled,
-            onOpen = { windowState.isMinimized = false },
-            onExit = {
-                mainLogger.i { "Application exiting via tray menu..." }
-                exitGracefully()
-            },
-        )
     }
+    OpenAquaTray(
+        onOpen = { windowState.isMinimized = false },
+        onExit = {
+            mainLogger.i { "Application exiting via tray menu..." }
+            exitGracefully()
+        },
+    )
 
     if (isWindowVisible) {
         AppLocaleProvider(storedData.language.locale) {
             OpenAquaWindow(
                 state = windowState,
                 onCloseRequest = {
-                    if (isTrayEnabled) {
-                        appDataRepository.saveWindowStateSync(windowState.toStoredData(storedData.windowState))
-                        mainLogger.i { "Window close requested, hiding to tray..." }
-                        windowState.isMinimized = true
-                    } else {
-                        mainLogger.i { "Application closing, cancelling active scopes..." }
-                        exitGracefully()
-                    }
+                    appDataRepository.saveWindowStateSync(windowState.toStoredData(storedData.windowState))
+                    mainLogger.i { "Window close requested, hiding to tray..." }
+                    windowState.isMinimized = true
                 },
                 storedData = storedData,
                 di = di,

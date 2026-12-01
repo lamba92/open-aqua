@@ -225,13 +225,14 @@
     <string name="settings_hide_unconfigured_virtual_sensors_title">Masquer les capteurs virtuels non configurés</string>
     <string name="settings_hide_unconfigured_virtual_sensors_desc">Masquer les emplacements logiciels virtuels n'ayant pas reçu de télémétrie de l'hôte</string>
 
-    <!-- Window & System Tray Settings -->
-    <string name="settings_window_behavior_title">Fenêtre &amp; Zone de notification</string>
-    <string name="settings_window_behavior_desc">Configurer le comportement au lancement et la réduction dans la barre des tâches</string>
-    <string name="settings_minimize_to_tray_on_close_title">Réduire dans la zone de notification à la fermeture</string>
-    <string name="settings_minimize_to_tray_on_close_desc">Garder OpenAqua en cours d'exécution dans la zone de notification lors de la fermeture de la fenêtre</string>
-    <string name="settings_start_minimized_title">Démarrer réduit dans la zone de notification</string>
-    <string name="settings_start_minimized_desc">Lancer OpenAqua réduit dans la zone de notification au lieu d'ouvrir la fenêtre principale</string>
+    <!-- Startup & System Tray Settings -->
+    <string name="settings_window_behavior_title">Démarrage &amp; Zone de notification</string>
+    <string name="settings_window_behavior_desc">Configurer le démarrage automatique. La fermeture de la fenêtre maintient OpenAqua actif dans la zone de notification.</string>
+    <string name="settings_run_at_startup_title">Lancer au démarrage</string>
+    <string name="settings_run_at_startup_desc">Lancer OpenAqua automatiquement lors de votre connexion à l&apos;ordinateur</string>
+    <string name="settings_run_at_startup_error">Impossible de mettre à jour la configuration de démarrage du système. Consultez les journaux pour plus de détails.</string>
+    <string name="settings_start_minimized_title">Lancer au démarrage en mode réduit</string>
+    <string name="settings_start_minimized_desc">Démarrer OpenAqua masqué dans la zone de notification lors du lancement automatique au démarrage</string>
     <string name="tray_menu_open">Ouvrir OpenAqua</string>
     <string name="tray_menu_exit">Quitter</string>
 

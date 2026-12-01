@@ -4,35 +4,48 @@ package io.github.lamba92.openaqua.app.permission
 
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toKStringFromUtf16
 import kotlinx.cinterop.value
 import kotlinx.cinterop.wcstr
+import platform.windows.BYTEVar
 import platform.windows.CloseHandle
 import platform.windows.DWORDVar
 import platform.windows.ERROR_FILE_NOT_FOUND
+import platform.windows.ERROR_INSUFFICIENT_BUFFER
 import platform.windows.ERROR_PATH_NOT_FOUND
 import platform.windows.GetCurrentDirectoryW
 import platform.windows.GetCurrentProcess
 import platform.windows.GetExitCodeProcess
 import platform.windows.GetLastError
 import platform.windows.GetModuleFileNameW
+import platform.windows.GetSidIdentifierAuthority
+import platform.windows.GetSidSubAuthority
+import platform.windows.GetSidSubAuthorityCount
 import platform.windows.GetTokenInformation
 import platform.windows.HANDLE
 import platform.windows.HANDLEVar
 import platform.windows.INFINITE
+import platform.windows.IsValidSid
 import platform.windows.OpenProcessToken
+import platform.windows.PSID
 import platform.windows.SEE_MASK_FLAG_NO_UI
 import platform.windows.SEE_MASK_NOCLOSEPROCESS
 import platform.windows.SHELLEXECUTEINFOW
+import platform.windows.SID
 import platform.windows.SW_HIDE
 import platform.windows.SW_SHOWNORMAL
 import platform.windows.ShellExecuteExW
 import platform.windows.TOKEN_ELEVATION
 import platform.windows.TOKEN_QUERY
+import platform.windows.TOKEN_USER
 import platform.windows.TokenElevation
+import platform.windows.TokenUser
 import platform.windows.WCHARVar
 import platform.windows.WaitForSingleObject
 
@@ -71,15 +84,89 @@ internal fun isProcessElevated(): Boolean =
         }
     }
 
-internal fun relaunchElevated(args: Array<String>): Boolean =
+internal fun getCurrentExecutablePath(): String? =
     memScoped {
         val exeBufferSize = 4096
         val exeBuffer = allocArray<WCHARVar>(exeBufferSize)
         val exeLength = GetModuleFileNameW(null, exeBuffer, exeBufferSize.toUInt())
         if (exeLength == 0u || exeLength >= exeBufferSize.toUInt()) {
-            return@memScoped false
+            null
+        } else {
+            exeBuffer.toKStringFromUtf16()
         }
-        val executablePath = exeBuffer.toKStringFromUtf16()
+    }
+
+internal fun getCurrentUserSidString(): String? =
+    memScoped {
+        val tokenHandle = alloc<HANDLEVar>()
+        if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY.toUInt(), tokenHandle.ptr) == 0) {
+            return@memScoped null
+        }
+        try {
+            val requiredBytes = alloc<DWORDVar>()
+            GetTokenInformation(
+                TokenHandle = tokenHandle.value,
+                TokenInformationClass = TokenUser,
+                TokenInformation = null,
+                TokenInformationLength = 0u,
+                ReturnLength = requiredBytes.ptr,
+            )
+            if (GetLastError() != ERROR_INSUFFICIENT_BUFFER.toUInt() || requiredBytes.value == 0u) {
+                return@memScoped null
+            }
+            val buffer = allocArray<BYTEVar>(requiredBytes.value.toInt())
+            val success =
+                GetTokenInformation(
+                    TokenHandle = tokenHandle.value,
+                    TokenInformationClass = TokenUser,
+                    TokenInformation = buffer,
+                    TokenInformationLength = requiredBytes.value,
+                    ReturnLength = requiredBytes.ptr,
+                )
+            if (success == 0) {
+                return@memScoped null
+            }
+            val tokenUser = buffer.reinterpret<TOKEN_USER>()
+            formatSidString(tokenUser.pointed.User.Sid)
+        } finally {
+            CloseHandle(tokenHandle.value)
+        }
+    }
+
+private fun formatSidString(sid: PSID?): String? {
+    if (sid == null || IsValidSid(sid) == 0) return null
+    val sidStruct = sid.reinterpret<SID>().pointed
+    val revision = sidStruct.Revision.toUInt()
+    val authorityPtr = GetSidIdentifierAuthority(sid) ?: return null
+    val subAuthorityCountPtr = GetSidSubAuthorityCount(sid) ?: return null
+    val subAuthorityCount = subAuthorityCountPtr.pointed.value.toInt()
+    val authorityBytes = authorityPtr.pointed.Value
+    val authorityValue: ULong =
+        (0 until 6).fold(0uL) { acc, i ->
+            (acc shl 8) or authorityBytes[i].toULong()
+        }
+    val formattedAuthority =
+        if (authorityBytes[0].toInt() == 0 && authorityBytes[1].toInt() == 0) {
+            authorityValue.toString()
+        } else {
+            "0x${authorityValue.toString(16)}"
+        }
+    return buildString {
+        append("S-")
+        append(revision)
+        append('-')
+        append(formattedAuthority)
+        for (i in 0 until subAuthorityCount) {
+            val subAuthority = GetSidSubAuthority(sid, i.toUInt()) ?: return null
+            append('-')
+            append(subAuthority.pointed.value)
+        }
+    }
+}
+
+internal fun relaunchElevated(args: Array<String>): Boolean =
+    memScoped {
+        val executablePath = getCurrentExecutablePath() ?: return@memScoped false
 
         val cwdBufferSize = 4096
         val cwdBuffer = allocArray<WCHARVar>(cwdBufferSize)

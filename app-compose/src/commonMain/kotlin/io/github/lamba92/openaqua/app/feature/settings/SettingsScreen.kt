@@ -59,6 +59,7 @@ import io.github.lamba92.openaqua.app.feature.settings.updates.UpdatesContent
 import io.github.lamba92.openaqua.app.feature.settings.updates.UpdatesState
 import io.github.lamba92.openaqua.app.model.AppLanguage
 import io.github.lamba92.openaqua.app.model.stringResource
+import io.github.lamba92.openaqua.app.startup.StartupState
 import io.github.lamba92.openaqua.app.theme.AppFontFamily
 import io.github.lamba92.openaqua.app.theme.AppMetricsScale
 import io.github.lamba92.openaqua.app.theme.FontScaleConstants
@@ -125,8 +126,6 @@ import open_aqua.app_compose.generated.resources.settings_linux_permissions_rule
 import open_aqua.app_compose.generated.resources.settings_linux_permissions_title
 import open_aqua.app_compose.generated.resources.settings_metrics_scale_desc
 import open_aqua.app_compose.generated.resources.settings_metrics_scale_title
-import open_aqua.app_compose.generated.resources.settings_minimize_to_tray_on_close_desc
-import open_aqua.app_compose.generated.resources.settings_minimize_to_tray_on_close_title
 import open_aqua.app_compose.generated.resources.settings_open_data_folder_button
 import open_aqua.app_compose.generated.resources.settings_open_data_folder_desc
 import open_aqua.app_compose.generated.resources.settings_open_data_folder_title
@@ -137,6 +136,9 @@ import open_aqua.app_compose.generated.resources.settings_reset_dialog_title
 import open_aqua.app_compose.generated.resources.settings_restore_defaults_button
 import open_aqua.app_compose.generated.resources.settings_restore_defaults_desc
 import open_aqua.app_compose.generated.resources.settings_restore_defaults_title
+import open_aqua.app_compose.generated.resources.settings_run_at_startup_desc
+import open_aqua.app_compose.generated.resources.settings_run_at_startup_error
+import open_aqua.app_compose.generated.resources.settings_run_at_startup_title
 import open_aqua.app_compose.generated.resources.settings_screen_subtitle
 import open_aqua.app_compose.generated.resources.settings_screen_title
 import open_aqua.app_compose.generated.resources.settings_start_minimized_desc
@@ -287,15 +289,15 @@ fun GeneralSettingsContent(
 
                     HorizontalDivider(color = colors.borderOutline)
 
-                    // Window & System Tray section
+                    // Startup & System Tray section
                     WindowBehaviorSection(
-                        minimizeToTrayOnClose = state.storedData.minimizeToTrayOnClose,
-                        onToggleMinimizeToTrayOnClose = {
-                            onEvent(SettingsEvent.ToggleMinimizeToTrayOnClose(it))
+                        startupState = state.startupState,
+                        onToggleRunAtStartup = {
+                            onEvent(SettingsEvent.ToggleRunAtStartup(it))
                         },
-                        startMinimized = state.storedData.startMinimized,
-                        onToggleStartMinimized = {
-                            onEvent(SettingsEvent.ToggleStartMinimized(it))
+                        runAtStartupMinimized = state.storedData.runAtStartupMinimized,
+                        onToggleRunAtStartupMinimized = {
+                            onEvent(SettingsEvent.ToggleRunAtStartupMinimized(it))
                         },
                     )
 
@@ -768,14 +770,18 @@ private fun ChannelVisibilitySection(
 
 @Composable
 private fun WindowBehaviorSection(
-    minimizeToTrayOnClose: Boolean,
-    onToggleMinimizeToTrayOnClose: (Boolean) -> Unit,
-    startMinimized: Boolean,
-    onToggleStartMinimized: (Boolean) -> Unit,
+    startupState: StartupState,
+    onToggleRunAtStartup: (Boolean) -> Unit,
+    runAtStartupMinimized: Boolean,
+    onToggleRunAtStartupMinimized: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OpenAquaTheme.colors
     val metrics = OpenAquaTheme.metrics
+    val readyStartup = startupState as? StartupState.Ready
+    val isStartupEnabled = readyStartup?.isEnabled == true
+    val isStartupBusy = readyStartup?.isBusy == true
+    val canModifyStartup = readyStartup != null && !isStartupBusy
 
     Column(
         modifier =
@@ -800,18 +806,30 @@ private fun WindowBehaviorSection(
         )
 
         SettingToggleRow(
-            title = stringResource(Res.string.settings_minimize_to_tray_on_close_title),
-            description = stringResource(Res.string.settings_minimize_to_tray_on_close_desc),
-            checked = minimizeToTrayOnClose,
-            onCheckedChange = onToggleMinimizeToTrayOnClose,
+            title = stringResource(Res.string.settings_run_at_startup_title),
+            description = stringResource(Res.string.settings_run_at_startup_desc),
+            checked = isStartupEnabled,
+            onCheckedChange = onToggleRunAtStartup,
+            enabled = canModifyStartup,
         )
+
+        if (readyStartup?.error != null) {
+            Text(
+                text = stringResource(Res.string.settings_run_at_startup_error),
+                color = colors.statusCritical,
+                fontSize = metrics.settingRow.descriptionTextSize,
+                lineHeight = metrics.settingRow.descriptionLineHeight,
+            )
+        }
+
+        HorizontalDivider(color = colors.borderOutline)
 
         SettingToggleRow(
             title = stringResource(Res.string.settings_start_minimized_title),
             description = stringResource(Res.string.settings_start_minimized_desc),
-            checked = startMinimized && minimizeToTrayOnClose,
-            onCheckedChange = onToggleStartMinimized,
-            enabled = minimizeToTrayOnClose,
+            checked = runAtStartupMinimized && isStartupEnabled,
+            onCheckedChange = onToggleRunAtStartupMinimized,
+            enabled = isStartupEnabled && canModifyStartup,
         )
     }
 }

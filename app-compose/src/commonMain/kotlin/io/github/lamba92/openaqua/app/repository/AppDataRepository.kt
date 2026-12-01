@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import kotlin.jvm.JvmInline
 
 class AppDataRepository(
     coroutineScopeProvider: CoroutineScopeProvider,
@@ -46,7 +45,6 @@ class AppDataRepository(
     sealed interface State {
         data object Loading : State
 
-        @JvmInline
         value class Ready(
             val data: AppStoredData,
         ) : State
@@ -120,21 +118,8 @@ class AppDataRepository(
         update { it.copy(hideUnconfiguredVirtualSensors = hide) }
     }
 
-    fun setMinimizeToTrayOnClose(minimize: Boolean) {
-        update {
-            it.copy(
-                minimizeToTrayOnClose = minimize,
-                startMinimized = if (minimize) it.startMinimized else false,
-            )
-        }
-    }
-
-    fun setStartMinimized(startMinimized: Boolean) {
-        update {
-            it.copy(
-                startMinimized = if (it.minimizeToTrayOnClose) startMinimized else false,
-            )
-        }
+    fun setRunAtStartupMinimized(minimized: Boolean) {
+        update { it.copy(runAtStartupMinimized = minimized) }
     }
 
     fun openDataFolder() {
