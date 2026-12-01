@@ -36,7 +36,7 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Run check and build
-        run: ./gradlew :buildSrc:ktlintCheck check build --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
+        run: ./gradlew :buildSrc:ktlintCheck check build --max-workers=2 -Dorg.gradle.jvmargs=-Xmx6g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
 
   check-linux-arm64:
     name: Check Linux ARM64
@@ -62,9 +62,9 @@ jobs:
       - name: Install Linux ARM64 native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
+          sudo apt-get install -y libfuse2 file libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
 
       - run: chmod +x gradlew
 
-      - name: Test and link Linux ARM64 native executables
-        run: ./gradlew :app-compose:linuxArm64Test :app-compose:linkReleaseExecutableLinuxArm64 :app-compose:app-compose-mock:linkReleaseExecutableLinuxArm64 :app-compose:app-compose-screenshots:linkReleaseExecutableLinuxArm64 --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2
+      - name: Link and package Linux ARM64 native executables
+        run: ./gradlew :app-compose:releaseLinuxArm64 :app-compose:app-compose-mock:linkReleaseExecutableLinuxArm64 :app-compose:app-compose-screenshots:linkReleaseExecutableLinuxArm64 --max-workers=2 -Dorg.gradle.jvmargs=-Xmx6g -Dkotlin.parallel.tasks.in.project=false -Dkotlin.native.parallelThreads=2

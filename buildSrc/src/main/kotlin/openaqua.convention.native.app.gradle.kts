@@ -1,3 +1,4 @@
+import io.github.lamba92.gradle.plugins.KotlinNativeLinkService
 import io.github.lamba92.gradle.plugins.platform.Arch
 import io.github.lamba92.gradle.plugins.platform.Os
 import org.gradle.accessors.dm.LibrariesForLibs
@@ -76,8 +77,13 @@ kotlin {
 
 val currentHostOs = Os.current()
 val currentHostArch = Arch.current()
+val nativeLinkService =
+    gradle.sharedServices.registerIfAbsent("kotlinNativeLinkService", KotlinNativeLinkService::class) {
+        maxParallelUsages = 1
+    }
 
 tasks.withType<KotlinNativeLink>().configureEach {
+    usesService(nativeLinkService)
     when (binary.target.konanTarget) {
         KonanTarget.LINUX_X64 -> {
             onlyIf("Requires Linux x64 host libraries to link native desktop binaries") {
