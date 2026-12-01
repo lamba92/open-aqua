@@ -294,7 +294,6 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
                                     description = "Publishes desktop packages for $targetName to build/releases"
                                     releaseFiles.from(packageZip.flatMap { it.archiveFile })
                                     if (OperatingSystem.current().isWindows) {
-                                        releaseFiles.from(packageMsixTask.flatMap { it.outputMsix })
                                         releaseFiles.from(packageMsiTask.flatMap { it.outputMsi })
                                     }
                                     destinationDir.convention(packagingExtension.releasesDir)

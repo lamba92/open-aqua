@@ -27,6 +27,11 @@ jobs:
           build-scan-terms-of-use-url: "https://gradle.com/terms-of-service"
           build-scan-terms-of-use-agree: "yes"
 
+      - name: Install Linux native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
+
       - run: chmod +x gradlew
 
       - name: Run check and build
