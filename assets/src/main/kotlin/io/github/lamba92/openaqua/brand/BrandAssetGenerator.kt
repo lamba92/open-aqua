@@ -141,7 +141,30 @@ ${primaryMarkGroup(BrandTransforms.transparentIcon)}
     fun trayIconWhite(): String =
         """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-${primaryMarkGroup(BrandTransforms.transparentIcon, strokeColorHex = pureWhiteHex, dropletStroke = 32, bracketStroke = 30)}
+  <path
+    d="M 256 42 C 256 42 98 216 98 312 A 158 158 0 0 0 414 312 C 414 216 256 42 256 42 Z"
+    fill="none"
+    stroke="$pureWhiteHex"
+    stroke-width="48"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <polyline
+    points="220,258 164,312 220,366"
+    fill="none"
+    stroke="$pureWhiteHex"
+    stroke-width="42"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <polyline
+    points="292,258 348,312 292,366"
+    fill="none"
+    stroke="$pureWhiteHex"
+    stroke-width="42"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>
         """.trimIndent() + "\n"
 
@@ -242,14 +265,12 @@ object RasterRenderer {
         renderToPng(size, size) { g ->
             val scale = size / 512.0
             g.scale(scale, scale)
-            g.translate(BrandTransforms.transparentIcon.translateX, BrandTransforms.transparentIcon.translateY)
-            g.scale(BrandTransforms.transparentIcon.scale, BrandTransforms.transparentIcon.scale)
             g.color = pureWhiteAwt
-            g.stroke = BasicStroke(32f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-            g.draw(createDropletPath(optimized = false))
-            g.stroke = BasicStroke(30f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-            g.draw(createPolyline(222.0, 276.0, 168.0, 330.0, 222.0, 384.0))
-            g.draw(createPolyline(290.0, 276.0, 344.0, 330.0, 290.0, 384.0))
+            g.stroke = BasicStroke(48f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            g.draw(createTrayDropletPath())
+            g.stroke = BasicStroke(42f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            g.draw(createPolyline(220.0, 258.0, 164.0, 312.0, 220.0, 366.0))
+            g.draw(createPolyline(292.0, 258.0, 348.0, 312.0, 292.0, 366.0))
         }
 
     fun renderSocialBannerPng(): ByteArray =
@@ -322,6 +343,32 @@ object RasterRenderer {
             )
         path.append(arc, true)
         path.curveTo(rightX, 236.0, 256.0, topY, 256.0, topY)
+        path.closePath()
+        return path
+    }
+
+    private fun createTrayDropletPath(): Path2D.Double {
+        val topY = 42.0
+        val leftX = 98.0
+        val rightX = 414.0
+        val arcY = 312.0
+        val radius = 158.0
+
+        val path = Path2D.Double()
+        path.moveTo(256.0, topY)
+        path.curveTo(256.0, topY, leftX, 216.0, leftX, arcY)
+        val arc =
+            Arc2D.Double(
+                256.0 - radius,
+                arcY - radius,
+                radius * 2.0,
+                radius * 2.0,
+                180.0,
+                180.0,
+                Arc2D.OPEN,
+            )
+        path.append(arc, true)
+        path.curveTo(rightX, 216.0, 256.0, topY, 256.0, topY)
         path.closePath()
         return path
     }
