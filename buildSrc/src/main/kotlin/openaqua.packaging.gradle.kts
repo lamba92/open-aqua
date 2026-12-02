@@ -100,7 +100,7 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
 
             val targetName = name
             val capitalizedTarget = targetName.replaceFirstChar { it.uppercase() }
-            val archSuffix = arch.name
+            val archSuffix = arch.name.lowercase()
 
             binaries
                 .withType<Executable>()
