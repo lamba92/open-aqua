@@ -3,11 +3,28 @@ import dev.panuszewski.gradle.pluginMarker
 plugins {
     `kotlin-dsl`
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 repositories {
+    maven("https://maven.pkg.github.com/lamba92/compose-desktop-native") {
+        credentials {
+            username = System.getenv("GITHUB_ACTOR") ?: providers.gradleProperty("gpr.user").orNull ?: ""
+            password = System.getenv("GITHUB_TOKEN") ?: providers.gradleProperty("gpr.key").orNull ?: ""
+        }
+        content { includeGroupAndSubgroups("com.bitsycore") }
+    }
+    maven("https://maven.bitsycore.com/releases") {
+        content { includeGroupAndSubgroups("com.bitsycore") }
+    }
     mavenCentral()
     gradlePluginPortal()
+}
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions {
+        freeCompilerArgs.add("-Xskip-metadata-version-check")
+    }
 }
 
 ktlint {
@@ -16,8 +33,8 @@ ktlint {
     version = "1.8.0"
     filter {
         exclude {
-            it.file.path.contains("/build/") ||
-                it.file.path.contains("/generated/")
+            it.file.invariantSeparatorsPath.contains("/build/") ||
+                it.file.invariantSeparatorsPath.contains("/generated/")
         }
     }
 }
@@ -28,17 +45,11 @@ dependencies {
     implementation(pluginMarker(libs.plugins.kotlin.serialization))
     implementation(pluginMarker(libs.plugins.kotlin.compose))
     implementation(pluginMarker(libs.plugins.compose.multiplatform))
+    implementation(pluginMarker(libs.plugins.compose.desktop.native.bridge))
     implementation(pluginMarker(libs.plugins.compose.hot.reload))
     implementation(pluginMarker(libs.plugins.ktlint))
-    implementation(libs.xz)
     implementation(libs.kotlinpoet)
-}
-
-gradlePlugin {
-    plugins {
-        register("upx") {
-            id = "io.github.lamba92.upx"
-            implementationClass = "io.github.lamba92.gradle.plugins.upx.UpxPlugin"
-        }
-    }
+    implementation(libs.kaml)
+    implementation(libs.xmlutil.serialization)
+    implementation(libs.kotlinx.serialization.json)
 }

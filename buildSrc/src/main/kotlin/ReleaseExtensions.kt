@@ -19,7 +19,7 @@ fun Project.publishReleaseArtifact(
     destinationName: String = file.name,
 ): File {
     val targetDir =
-        rootProject.layout.buildDirectory
+        layout.buildDirectory
             .dir("releases")
             .get()
             .asFile

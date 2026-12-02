@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
@@ -12,10 +10,11 @@ kotlin {
 }
 
 ktlint {
+    version = "1.8.0"
     filter {
         exclude {
-            it.file.path.contains("/build/") ||
-                it.file.path.contains("/generated/")
+            it.file.invariantSeparatorsPath.contains("/build/") ||
+                it.file.invariantSeparatorsPath.contains("/generated/")
         }
     }
 }

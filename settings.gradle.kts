@@ -2,6 +2,16 @@
 
 pluginManagement {
     repositories {
+        maven("https://maven.pkg.github.com/lamba92/compose-desktop-native") {
+            credentials {
+                username = System.getenv("GITHUB_ACTOR") ?: providers.gradleProperty("gpr.user").orNull ?: ""
+                password = System.getenv("GITHUB_TOKEN") ?: providers.gradleProperty("gpr.key").orNull ?: ""
+            }
+            content { includeGroupAndSubgroups("com.bitsycore") }
+        }
+        maven("https://maven.bitsycore.com/releases") {
+            content { includeGroupAndSubgroups("com.bitsycore") }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -30,6 +40,16 @@ rootProject.name = "open-aqua"
 
 dependencyResolutionManagement {
     repositories {
+        maven("https://maven.pkg.github.com/lamba92/compose-desktop-native") {
+            credentials {
+                username = System.getenv("GITHUB_ACTOR") ?: providers.gradleProperty("gpr.user").orNull ?: ""
+                password = System.getenv("GITHUB_TOKEN") ?: providers.gradleProperty("gpr.key").orNull ?: ""
+            }
+            content { includeGroupAndSubgroups("com.bitsycore") }
+        }
+        maven("https://maven.bitsycore.com/releases") {
+            content { includeGroupAndSubgroups("com.bitsycore") }
+        }
         mavenCentral()
         google()
     }
@@ -38,9 +58,6 @@ dependencyResolutionManagement {
 include(
     ":app-compose",
     ":app-compose:app-compose-mock",
-    ":app-compose:app-compose-linux-x64",
-    ":app-compose:app-compose-linux-arm64",
-    ":app-compose:app-compose-windows-x64",
     ":app-compose:app-compose-screenshots",
     ":assets",
     ":core-model",
@@ -49,12 +66,6 @@ include(
     ":core-theme",
     ":engine",
     ":engine:engine-device",
-    ":engine:engine-device:engine-device-prod",
     ":engine:engine-host",
-    ":engine:engine-host:engine-host-linux",
-    ":engine:engine-host:engine-host-windows",
-    ":packaging",
-    ":packaging:packaging-linux-x64",
-    ":packaging:packaging-linux-arm64",
-    ":packaging:packaging-windows-x64",
+    ":util:kotlinx-io",
 )

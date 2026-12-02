@@ -189,29 +189,11 @@ val generateOpenAquaBuildInfo by tasks.registering {
                         .build(),
                 ).addProperty(
                     PropertySpec
-                        .builder("JVM_VERSION", String::class)
-                        .getter(
-                            FunSpec
-                                .getterBuilder()
-                                .addStatement("return System.getProperty(%S) ?: %S", "java.version", "unknown")
-                                .build(),
-                        ).build(),
-                ).addProperty(
-                    PropertySpec
-                        .builder("JVM_VENDOR", String::class)
-                        .getter(
-                            FunSpec
-                                .getterBuilder()
-                                .addStatement("return System.getProperty(%S) ?: %S", "java.vendor", "unknown")
-                                .build(),
-                        ).build(),
-                ).addProperty(
-                    PropertySpec
                         .builder("OS_NAME", String::class)
                         .getter(
                             FunSpec
                                 .getterBuilder()
-                                .addStatement("return System.getProperty(%S) ?: %S", "os.name", "unknown")
+                                .addStatement("return io.github.lamba92.openaqua.app.platform.PlatformInfo.osName")
                                 .build(),
                         ).build(),
                 ).addProperty(
@@ -220,7 +202,7 @@ val generateOpenAquaBuildInfo by tasks.registering {
                         .getter(
                             FunSpec
                                 .getterBuilder()
-                                .addStatement("return System.getProperty(%S) ?: %S", "os.arch", "unknown")
+                                .addStatement("return io.github.lamba92.openaqua.app.platform.PlatformInfo.osArch")
                                 .build(),
                         ).build(),
                 ).addType(libraryTypeSpec)

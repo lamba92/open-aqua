@@ -3,7 +3,6 @@ package io.github.lamba92.openaqua.model.device
 import io.github.lamba92.openaqua.model.FeatureState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.jvm.JvmInline
 
 /**
  * Unique identifier for a detected hardware device.
@@ -11,7 +10,6 @@ import kotlin.jvm.JvmInline
  * @property value String identifier (e.g. USB sysfs path, serial number, or mock device tag).
  */
 @Serializable
-@JvmInline
 value class DeviceId(
     val value: String,
 ) {
@@ -32,7 +30,6 @@ value class DeviceId(
  * @property value Cleaned string alias used in UI and configuration profiles.
  */
 @Serializable
-@JvmInline
 value class DeviceAlias(
     val value: String,
 ) {

@@ -1,6 +1,7 @@
 plugins {
     openaqua.convention.jvm
     application
+    openaqua.assets.producer
 }
 
 application {
@@ -18,7 +19,7 @@ val generateBrandAssets by tasks.registering(JavaExec::class) {
     mainClass = application.mainClass
     args(
         project.file("generated").absolutePath,
-        rootProject.file("app-compose/src/main/composeResources").absolutePath,
+        rootProject.file("app-compose/src/commonMain/composeResources").absolutePath,
     )
     jvmArgs("-Djava.awt.headless=true")
 }

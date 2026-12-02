@@ -88,4 +88,30 @@ class CurveMathTest {
         assertEquals(10.0, tMin5)
         assertEquals(10.0, tMax5)
     }
+
+    @Test
+    fun testEvaluateCurvePointsAt() {
+        val points = listOf(CurvePoint(30.0, 20.0), CurvePoint(60.0, 80.0))
+        assertEquals(0.0, CurveMath.evaluateCurvePointsAt(emptyList(), 45.0))
+        assertEquals(20.0, CurveMath.evaluateCurvePointsAt(points, 25.0))
+        assertEquals(50.0, CurveMath.evaluateCurvePointsAt(points, 45.0), 0.01)
+        assertEquals(80.0, CurveMath.evaluateCurvePointsAt(points, 75.0))
+    }
+
+    @Test
+    fun testEvaluateAutoCurve() {
+        val pwmMidLinear =
+            CurveMath.evaluateAutoCurve(
+                tMin = 30.0,
+                tMax = 60.0,
+                pMin = 20.0,
+                pMax = 80.0,
+                shape = 0.0,
+                temp = 45.0,
+            )
+        assertEquals(50.0, pwmMidLinear, 0.2)
+
+        assertEquals(20.0, CurveMath.evaluateAutoCurve(30.0, 60.0, 20.0, 80.0, 2.0, 20.0))
+        assertEquals(80.0, CurveMath.evaluateAutoCurve(30.0, 60.0, 20.0, 80.0, 2.0, 70.0))
+    }
 }
