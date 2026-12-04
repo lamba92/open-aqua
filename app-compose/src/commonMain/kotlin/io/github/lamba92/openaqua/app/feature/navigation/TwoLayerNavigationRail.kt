@@ -311,14 +311,14 @@ private fun NavigationRailHeader(
     metrics: NavigationRailMetrics,
     modifier: Modifier = Modifier,
 ) {
-    val fixedSlotWidth = metrics.collapsedWidth - 16.dp
+    val fixedSlotWidth = metrics.collapsedWidth - metrics.itemSpacing * 2
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = metrics.itemSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -451,7 +451,7 @@ private fun NavigationLoadingItem(
     isExpanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val fixedSlotWidth = metrics.collapsedWidth - 16.dp
+    val fixedSlotWidth = metrics.collapsedWidth - metrics.itemSpacing * 2
 
     Row(
         modifier =

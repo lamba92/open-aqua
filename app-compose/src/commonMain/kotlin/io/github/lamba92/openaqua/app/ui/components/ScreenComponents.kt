@@ -781,7 +781,7 @@ fun OpenAquaBaseNavItem(
     colors: NavigationRailColors = LocalNavigationRailColors.current,
     metrics: NavigationRailMetrics = LocalNavigationRailMetrics.current,
 ) {
-    val fixedSlotWidth = metrics.collapsedWidth - 16.dp
+    val fixedSlotWidth = metrics.collapsedWidth - metrics.itemSpacing * 2
     val containerColor =
         if (isSelected) {
             colors.itemIndicator
