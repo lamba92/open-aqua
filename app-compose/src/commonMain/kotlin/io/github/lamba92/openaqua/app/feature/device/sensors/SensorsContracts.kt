@@ -70,12 +70,37 @@ data class AquaDeviceOption(
     val sensors: List<DeviceSensorOption>,
 )
 
+/**
+ * Flow sensor state shown on the sensors screen.
+ *
+ * @property rateDlH Live flow rate in deciliters per hour, or `null` when the sensor reports no flow / is disconnected.
+ * @property pulsesPerLiter Impulse calibration currently stored on the device, or `null` when unset or not calibratable.
+ * @property isCalibratable Whether the device accepts a pulses-per-liter calibration write (e.g. OCTO, QUADRO).
+ */
+data class FlowSensorItem(
+    val rateDlH: Int?,
+    val pulsesPerLiter: Int?,
+    val isCalibratable: Boolean,
+) {
+    val rateLitersPerHour: Double?
+        get() = rateDlH?.let { it / 10.0 }
+
+    companion object {
+        /** Valid range of the 16-bit impulse calibration register. */
+        val PULSES_RANGE: IntRange = 1..65535
+    }
+}
+
 sealed interface SensorsUiState {
     data object Loading : SensorsUiState
 
     data class Ready(
         val sensors: List<SensorItem>,
         val selectedSensorChannel: Int,
+        val flowSensor: FlowSensorItem? = null,
+        val isFlowSensorSelected: Boolean = false,
+        val flowPulsesDraft: Int? = null,
+        val isFlashingFlowPulses: Boolean = false,
         val hideDisconnectedSensors: Boolean = false,
         val hideUnconfiguredVirtualSensors: Boolean = false,
         val availableHostSensors: List<HostSensorOption> = emptyList(),
@@ -105,6 +130,12 @@ sealed interface SensorsUiState {
         fun effectiveOffset(sensor: SensorItem): Double = offsetDrafts[sensor.channel] ?: sensor.calibrationOffset
 
         fun effectiveVirtualFeedDraft(sensor: SensorItem): VirtualSensorFeedDraft = virtualFeedDrafts[sensor.channel] ?: sensor.virtualFeedSource.toDraft()
+
+        val isFlowPulsesModified: Boolean
+            get() = flowPulsesDraft != null && flowPulsesDraft != flowSensor?.pulsesPerLiter
+
+        val effectiveFlowPulses: Int?
+            get() = flowPulsesDraft ?: flowSensor?.pulsesPerLiter
     }
 }
 
@@ -150,6 +181,16 @@ sealed interface SensorsUiEvent {
     value class DiscardOffsetDraft(
         val channel: Int,
     ) : SensorsUiEvent
+
+    data object SelectFlowSensor : SensorsUiEvent
+
+    value class UpdateFlowPulsesDraft(
+        val pulsesPerLiter: Int,
+    ) : SensorsUiEvent
+
+    data object DiscardFlowPulsesDraft : SensorsUiEvent
+
+    data object FlashFlowPulses : SensorsUiEvent
 }
 
 sealed interface SensorsUiEffect

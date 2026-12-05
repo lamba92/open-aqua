@@ -459,4 +459,23 @@
     <string name="host_fan_restoring">Ripristino in corso...</string>
     <string name="host_fan_action_apply">Applica modifiche</string>
     <string name="host_fan_action_apply_all">Applica tutto (%d)</string>
+    <string name="flow_sensor_header">SENSORE DI FLUSSO</string>
+    <string name="flow_sensor_name">Sensore di flusso</string>
+    <string name="flow_sensor_pin">FLUSSO</string>
+    <string name="flow_rate_value">%1$s L/h</string>
+    <string name="flow_rate_short_none">-- L/h</string>
+    <string name="flow_rate_no_flow">Nessun flusso / scollegato</string>
+    <string name="metric_live_flow">Portata in tempo reale</string>
+    <string name="metric_flow_calibration">Calibrazione impulsi</string>
+    <string name="metric_flow_input_type">Tipo di ingresso</string>
+    <string name="flow_input_impulse">Misuratore a impulsi</string>
+    <string name="flow_input_direct">Lettura diretta</string>
+    <string name="flow_pulses_value">%1$s impulsi/L</string>
+    <string name="flow_pulses_unset">Non impostato</string>
+    <string name="flow_pulses_suffix">impulsi/L</string>
+    <string name="flow_calibration_title">Calibrazione Impulsi Flussometro</string>
+    <string name="flow_calibration_desc">Numero di impulsi emessi dal flussometro per litro di liquido, memorizzato nel microcontrollore del dispositivo. Ricava il valore dalla scheda tecnica del tuo flussometro.</string>
+    <string name="flow_calibration_range">Intervallo consentito: 1 – 65535 impulsi/L</string>
+    <string name="flow_calibration_flash">Scrivi Calibrazione sul Dispositivo</string>
+    <string name="flow_calibration_unsupported">Questo dispositivo riporta il flusso direttamente; la calibrazione degli impulsi non è configurabile.</string>
 </resources>
