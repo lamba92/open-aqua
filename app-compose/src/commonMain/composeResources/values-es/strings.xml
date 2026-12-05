@@ -457,4 +457,23 @@
     <string name="host_fan_restoring">Restaurando...</string>
     <string name="host_fan_action_apply">Aplicar cambios</string>
     <string name="host_fan_action_apply_all">Aplicar todo (%d)</string>
+    <string name="flow_sensor_header">SENSOR DE FLUJO</string>
+    <string name="flow_sensor_name">Sensor de flujo</string>
+    <string name="flow_sensor_pin">FLUJO</string>
+    <string name="flow_rate_value">%1$s L/h</string>
+    <string name="flow_rate_short_none">-- L/h</string>
+    <string name="flow_rate_no_flow">Sin flujo / desconectado</string>
+    <string name="metric_live_flow">Caudal en vivo</string>
+    <string name="metric_flow_calibration">Calibración de pulsos</string>
+    <string name="metric_flow_input_type">Tipo de entrada</string>
+    <string name="flow_input_impulse">Medidor de pulsos</string>
+    <string name="flow_input_direct">Lectura directa</string>
+    <string name="flow_pulses_value">%1$s pulsos/L</string>
+    <string name="flow_pulses_unset">Sin definir</string>
+    <string name="flow_pulses_suffix">pulsos/L</string>
+    <string name="flow_calibration_title">Calibración de pulsos del caudalímetro</string>
+    <string name="flow_calibration_desc">Número de pulsos que emite el caudalímetro por litro de refrigerante, almacenado en el microcontrolador del dispositivo. Consulte el valor en la hoja de datos de su caudalímetro.</string>
+    <string name="flow_calibration_range">Rango permitido: 1 – 65535 pulsos/L</string>
+    <string name="flow_calibration_flash">Flashear calibración al dispositivo</string>
+    <string name="flow_calibration_unsupported">Este dispositivo informa el caudal directamente; la calibración de pulsos no es configurable.</string>
 </resources>

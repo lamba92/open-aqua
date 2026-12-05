@@ -457,4 +457,23 @@
     <string name="host_fan_restoring">Restauration...</string>
     <string name="host_fan_action_apply">Appliquer les modifications</string>
     <string name="host_fan_action_apply_all">Tout appliquer (%d)</string>
+    <string name="flow_sensor_header">CAPTEUR DE DÉBIT</string>
+    <string name="flow_sensor_name">Capteur de débit</string>
+    <string name="flow_sensor_pin">DÉBIT</string>
+    <string name="flow_rate_value">%1$s L/h</string>
+    <string name="flow_rate_short_none">-- L/h</string>
+    <string name="flow_rate_no_flow">Aucun débit / déconnecté</string>
+    <string name="metric_live_flow">Débit en direct</string>
+    <string name="metric_flow_calibration">Étalonnage des impulsions</string>
+    <string name="metric_flow_input_type">Type d'entrée</string>
+    <string name="flow_input_impulse">Débitmètre à impulsions</string>
+    <string name="flow_input_direct">Lecture directe</string>
+    <string name="flow_pulses_value">%1$s impulsions/L</string>
+    <string name="flow_pulses_unset">Non défini</string>
+    <string name="flow_pulses_suffix">impulsions/L</string>
+    <string name="flow_calibration_title">Étalonnage des impulsions du débitmètre</string>
+    <string name="flow_calibration_desc">Nombre d'impulsions émises par votre débitmètre par litre de liquide, enregistré dans le microcontrôleur de l'appareil. Reportez-vous à la fiche technique de votre débitmètre.</string>
+    <string name="flow_calibration_range">Plage autorisée : 1 – 65535 impulsions/L</string>
+    <string name="flow_calibration_flash">Flasher l'étalonnage sur l'appareil</string>
+    <string name="flow_calibration_unsupported">Cet appareil indique le débit directement ; l'étalonnage des impulsions n'est pas configurable.</string>
 </resources>

@@ -61,6 +61,9 @@ fun DeviceDescriptor.validateRequestMatchesDevice(request: FlashConfigRequest) {
         require(flowCap is DeviceCapability.FlowSensor.Calibrated) {
             "Device $name does not support flow sensor calibration"
         }
+        require(request.flowPulsesPerLiter in 1..0xFFFF) {
+            "flowPulsesPerLiter must be between 1 and 65535 (got ${request.flowPulsesPerLiter})"
+        }
     }
 
     val displayCap = findCapability<DeviceCapability.Display>()

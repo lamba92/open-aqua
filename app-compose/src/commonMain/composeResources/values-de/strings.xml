@@ -457,4 +457,23 @@
     <string name="host_fan_restoring">Wiederherstellen...</string>
     <string name="host_fan_action_apply">Änderungen anwenden</string>
     <string name="host_fan_action_apply_all">Alle anwenden (%d)</string>
+    <string name="flow_sensor_header">DURCHFLUSSSENSOR</string>
+    <string name="flow_sensor_name">Durchflusssensor</string>
+    <string name="flow_sensor_pin">DURCHFLUSS</string>
+    <string name="flow_rate_value">%1$s l/h</string>
+    <string name="flow_rate_short_none">-- l/h</string>
+    <string name="flow_rate_no_flow">Kein Durchfluss / getrennt</string>
+    <string name="metric_live_flow">Aktueller Durchfluss</string>
+    <string name="metric_flow_calibration">Impulskalibrierung</string>
+    <string name="metric_flow_input_type">Eingangstyp</string>
+    <string name="flow_input_impulse">Impulsgeber</string>
+    <string name="flow_input_direct">Direkte Messung</string>
+    <string name="flow_pulses_value">%1$s Impulse/l</string>
+    <string name="flow_pulses_unset">Nicht gesetzt</string>
+    <string name="flow_pulses_suffix">Impulse/l</string>
+    <string name="flow_calibration_title">Impulskalibrierung des Durchflusssensors</string>
+    <string name="flow_calibration_desc">Anzahl der Impulse, die Ihr Durchflusssensor pro Liter Kühlmittel ausgibt; wird im Mikrocontroller des Geräts gespeichert. Den Wert finden Sie im Datenblatt Ihres Durchflusssensors.</string>
+    <string name="flow_calibration_range">Erlaubter Bereich: 1 – 65535 Impulse/l</string>
+    <string name="flow_calibration_flash">Kalibrierung auf Gerät flashen</string>
+    <string name="flow_calibration_unsupported">Dieses Gerät meldet den Durchfluss direkt; eine Impulskalibrierung ist nicht konfigurierbar.</string>
 </resources>

@@ -79,6 +79,7 @@ import io.github.lamba92.openaqua.model.device.tempCelsiusOrNull
 import open_aqua.app_compose.generated.resources.Res
 import open_aqua.app_compose.generated.resources.action_rename
 import open_aqua.app_compose.generated.resources.curve_action_discard
+import open_aqua.app_compose.generated.resources.flow_sensor_header
 import open_aqua.app_compose.generated.resources.ic_arrow_drop_down
 import open_aqua.app_compose.generated.resources.ic_computer
 import open_aqua.app_compose.generated.resources.ic_device
@@ -203,6 +204,10 @@ fun SensorsContent(
             ?: displayedSensors.firstOrNull()
             ?: state.sensors.firstOrNull()
 
+    val flowSensor = state.flowSensor
+    val isFlowSelected = state.isFlowSensorSelected && flowSensor != null
+    val highlightedSensorChannel = if (isFlowSelected) null else selectedSensor?.channel
+
     ChannelPageScaffold(
         title = stringResource(Res.string.sensors_screen_title),
         subtitle = stringResource(Res.string.sensors_screen_subtitle),
@@ -224,7 +229,7 @@ fun SensorsContent(
             ) {
                 SensorSelectionTiles(
                     sensors = displayedPhysicalSensors,
-                    selectedChannel = selectedSensor?.channel,
+                    selectedChannel = highlightedSensorChannel,
                     isModified = state::isSensorModified,
                     onEvent = onEvent,
                     onStartRenaming = { renamingSensor = it },
@@ -237,16 +242,37 @@ fun SensorsContent(
                 ) {
                     SensorSelectionTiles(
                         sensors = displayedVirtualSensors,
-                        selectedChannel = selectedSensor?.channel,
+                        selectedChannel = highlightedSensorChannel,
                         isModified = state::isSensorModified,
                         onEvent = onEvent,
                         onStartRenaming = { renamingSensor = it },
                     )
                 }
             }
+
+            if (flowSensor != null) {
+                ChannelSelectorSection(
+                    title = stringResource(Res.string.flow_sensor_header),
+                ) {
+                    FlowSensorSelectionTile(
+                        flowSensor = flowSensor,
+                        selected = isFlowSelected,
+                        hasPendingChanges = state.isFlowPulsesModified,
+                        onClick = { onEvent(SensorsUiEvent.SelectFlowSensor) },
+                    )
+                }
+            }
         },
         detailContent = {
-            if (displayedSensors.isEmpty()) {
+            if (isFlowSelected) {
+                FlowSensorDetail(
+                    flowSensor = flowSensor,
+                    pulsesValue = state.effectiveFlowPulses,
+                    isModified = state.isFlowPulsesModified,
+                    isFlashing = state.isFlashingFlowPulses,
+                    onEvent = onEvent,
+                )
+            } else if (displayedSensors.isEmpty()) {
                 VisibilityEmptyState(
                     message = stringResource(Res.string.visibility_no_sensors_visible),
                     onShowAll = { onEvent(SensorsUiEvent.ToggleShowAllSensors) },
@@ -370,7 +396,7 @@ fun SensorsContent(
 }
 
 @Composable
-private fun CardHeaderTitle(
+internal fun CardHeaderTitle(
     icon: Painter,
     title: String,
     modifier: Modifier = Modifier,
