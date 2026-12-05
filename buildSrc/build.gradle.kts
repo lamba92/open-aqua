@@ -39,7 +39,6 @@ dependencies {
     implementation(pluginMarker(libs.plugins.kotlin.compose))
     implementation(pluginMarker(libs.plugins.compose.multiplatform))
     implementation(pluginMarker(libs.plugins.compose.desktop.native.bridge))
-    implementation(pluginMarker(libs.plugins.compose.hot.reload))
     implementation(pluginMarker(libs.plugins.ktlint))
     implementation(libs.kotlinpoet)
     implementation(libs.kaml)

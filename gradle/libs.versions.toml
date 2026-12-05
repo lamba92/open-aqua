@@ -1,8 +1,6 @@
 [versions]
 compose-desktop-native = "1.13.0-2"
-compose-hot-reload = "1.3.0"
 compose-plugin = "1.13.0"
-composenativetray = "2.1.7"
 kaml = "0.104.0"
 kermit = "2.2.0"
 kodein = "7.33.0"
@@ -15,48 +13,33 @@ kotlinx-serialization = "1.13.0"
 ktlint = "14.2.0"
 ktor = "3.6.2"
 libhwmon = "1.0.1"
-markdown-renderer = "0.46.0"
-material-icons = "1.7.3"
 xmlutil = "1.0.2"
-xz = "1.12"
 
 [libraries]
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-plugin" }
-libhwmon-kotlin-api = { module = "io.github.lamba92.libhwmon:libhwmon-kotlin-api", version.ref = "libhwmon" }
-compose-desktop-linux-arm64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-linux-arm64", version.ref = "compose-plugin" }
-compose-desktop-linux-x64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-linux-x64", version.ref = "compose-plugin" }
-compose-desktop-macos-arm64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64", version.ref = "compose-plugin" }
-compose-desktop-macos-x64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-macos-x64", version.ref = "compose-plugin" }
-compose-desktop-windows-x64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-windows-x64", version.ref = "compose-plugin" }
-compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "material-icons" }
+compose-desktop-native-window = { module = "com.bitsycore.compose:desktop-native-window", version.ref = "compose-desktop-native" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-plugin" }
-composenativetray = { module = "dev.nucleusframework:composenativetray", version.ref = "composenativetray" }
 kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kermit-io = { module = "co.touchlab:kermit-io", version.ref = "kermit" }
 kodein-di = { module = "org.kodein.di:kodein-di", version.ref = "kodein" }
 kotlinpoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinpoet" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
-kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-curl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }
 ktor-client-winhttp = { module = "io.ktor:ktor-client-winhttp", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
-markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdown-renderer" }
+libhwmon-kotlin-api = { module = "io.github.lamba92.libhwmon:libhwmon-kotlin-api", version.ref = "libhwmon" }
 xmlutil-serialization = { module = "io.github.pdvrieze.xmlutil:serialization-jvm", version.ref = "xmlutil" }
 xmlutil-serialization-kmp = { module = "io.github.pdvrieze.xmlutil:serialization", version.ref = "xmlutil" }
-xz = { module = "org.tukaani:xz", version.ref = "xz" }
-compose-desktop-native-window = { module = "com.bitsycore.compose:desktop-native-window", version.ref = "compose-desktop-native" }
 
 [plugins]
 compose-desktop-native-bridge = { id = "com.bitsycore.compose-desktop-native.bridge", version.ref = "compose-desktop-native" }
-compose-hot-reload = { id = "org.jetbrains.compose.hot-reload", version.ref = "compose-hot-reload" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-plugin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
