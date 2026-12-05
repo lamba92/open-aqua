@@ -24,6 +24,7 @@ val composeNativeBridgeModules =
         "org.jetbrains.compose.ui:ui" to "com.bitsycore.compose.ui:ui",
         "org.jetbrains.compose.ui:ui-graphics" to "com.bitsycore.compose.ui:ui-graphics",
         "org.jetbrains.compose.ui:ui-text" to "com.bitsycore.compose.ui:ui-text",
+        "org.jetbrains.compose.ui:ui-skiko" to "com.bitsycore.compose.ui:ui-skiko",
         "org.jetbrains.compose.ui:ui-unit" to "com.bitsycore.compose.ui:ui-unit",
         "org.jetbrains.compose.ui:ui-geometry" to "com.bitsycore.compose.ui:ui-geometry",
         "org.jetbrains.compose.ui:ui-util" to "com.bitsycore.compose.ui:ui-util",
@@ -35,6 +36,7 @@ val composeNativeBridgeModules =
         "org.jetbrains.compose.animation:animation-core" to "com.bitsycore.compose.animation:animation-core",
         "org.jetbrains.compose.animation:animation-graphics" to "com.bitsycore.compose.animation:animation-graphics",
         "org.jetbrains.compose.material3:material3" to "com.bitsycore.compose.material3:material3",
+        "org.jetbrains.compose.material3:material3-ripple" to "com.bitsycore.compose.material3:material3-ripple",
         "org.jetbrains.compose.material:material-ripple" to "com.bitsycore.compose.material:material-ripple",
         "org.jetbrains.compose.components:components-resources" to "com.bitsycore.compose.components:components-resources",
     )
