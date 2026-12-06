@@ -65,28 +65,39 @@ sealed interface FanChannelDescriptor {
         override val statusOffset: Int,
         override val kind: CoolingChannelKind = CoolingChannelKind.FAN,
     ) : FanChannelDescriptor
+
+    /** A channel whose output is assigned to a separate fixed-value controller. */
+    @Serializable
+    data class PresetControlled(
+        override val channel: Int,
+        override val ctrlOffset: Int,
+        override val statusOffset: Int,
+        override val kind: CoolingChannelKind = CoolingChannelKind.FAN,
+    ) : FanChannelDescriptor
 }
 
 /**
  * Layout specification for decoding cooling channel telemetry fields from HID status reports.
  *
- * @property pwmOffset Relative byte offset of 16-bit BE PWM centi-percent (0..10000).
+ * @property pwmOffset Relative byte offset of 16-bit BE PWM centi-percent (0..10000), if reported.
  * @property voltageOffset Relative byte offset of 16-bit BE voltage in centi-volts.
  * @property currentOffset Relative byte offset of 16-bit BE current in milli-amps.
  * @property powerOffset Relative byte offset of 16-bit BE power in centi-watts.
  * @property rpmOffset Relative byte offset of 16-bit BE fan rotational speed in RPM.
  * @property statusOffset Relative byte offset of channel status flags.
  * @property statusDisconnectedMask Bitmask within status byte indicating channel stall or disconnection (e.g. `0x0C`).
+ * @property outputPercentOffset Relative byte offset of 16-bit BE output level in centi-percent, if reported.
  */
 @Serializable
 data class FanTelemetryLayout(
-    val pwmOffset: Int = 0,
+    val pwmOffset: Int? = 0,
     val voltageOffset: Int = 2,
     val currentOffset: Int = 4,
     val powerOffset: Int = 6,
     val rpmOffset: Int = 8,
     val statusOffset: Int = 12,
     val statusDisconnectedMask: Int = 0x0C,
+    val outputPercentOffset: Int? = null,
 ) {
     companion object {
         /** Default telemetry layout present on modern Aquacomputer devices. */
@@ -514,8 +525,8 @@ sealed interface DeviceCapability {
     /**
      * Coolant quality and electrical conductivity measurement capability (e.g. HIGH FLOW NEXT).
      *
-     * @property conductivityOffset Byte offset in the HID status report for coolant conductivity in µS/cm.
-     * @property qualityPercentOffset Byte offset in the HID status report for coolant quality rating percentage (0..100%).
+     * @property conductivityOffset Byte offset in the HID status report for coolant conductivity in nS/cm.
+     * @property qualityPercentOffset Byte offset in the HID status report for coolant quality in centi-percent.
      */
     @Serializable
     data class CoolantQuality(

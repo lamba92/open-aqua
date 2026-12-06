@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,16 +44,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,6 +110,7 @@ data class CurveSensorOption<T>(
     val isSelectable: Boolean = isConnected,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CurveStudioContainer(
     modePills: @Composable RowScope.() -> Unit,
@@ -109,10 +131,11 @@ fun CurveStudioContainer(
                 .padding(metrics.spacingXl),
         verticalArrangement = Arrangement.spacedBy(metrics.spacingLg),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(metrics.spacingSm),
+            verticalArrangement = Arrangement.spacedBy(metrics.spacingSm),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -132,10 +155,7 @@ fun CurveStudioContainer(
                 )
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(metrics.spacingSm),
-                content = modePills,
-            )
+            modePills()
         }
 
         HorizontalDivider(color = colors.borderOutline.copy(alpha = 0.5f))
@@ -183,6 +203,7 @@ fun FixedModeControls(
     powerPercent: Double,
     onPowerChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
+    showDescription: Boolean = true,
 ) {
     val colors = OpenAquaTheme.colors
     val metrics = OpenAquaTheme.metrics
@@ -196,36 +217,26 @@ fun FixedModeControls(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = metrics.spacingSm),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = stringResource(Res.string.curve_fixed_power),
                     color = colors.textPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(
-                    text = stringResource(Res.string.curve_fixed_power_desc),
-                    color = colors.textMuted,
-                    fontSize = 11.sp,
-                )
+                if (showDescription) {
+                    Text(
+                        text = stringResource(Res.string.curve_fixed_power_desc),
+                        color = colors.textMuted,
+                        fontSize = 11.sp,
+                    )
+                }
             }
 
-            Box(
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(metrics.radiusSmall))
-                        .background(colors.surfaceHigh)
-                        .border(metrics.strokeThin, colors.primaryBright, RoundedCornerShape(metrics.radiusSmall))
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
-            ) {
-                Text(
-                    text = "${powerPercent.roundToInt()}%",
-                    color = colors.primaryBright,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
-                )
-            }
+            FixedPercentField(powerPercent.roundToInt(), onPowerChange)
         }
 
         Slider(
@@ -240,6 +251,101 @@ fun FixedModeControls(
                     inactiveTrackColor = colors.surfaceLowest,
                 ),
         )
+    }
+}
+
+@Composable
+private fun FixedPercentField(
+    percent: Int,
+    onPowerChange: (Double) -> Unit,
+) {
+    val colors = OpenAquaTheme.colors
+    val metrics = OpenAquaTheme.metrics
+    var entry by remember { mutableStateOf<TextFieldValue?>(null) }
+    val shape = RoundedCornerShape(metrics.radiusSmall)
+    val style =
+        TextStyle(
+            color = colors.primaryBright,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
+            textAlign = TextAlign.End,
+        )
+    val value = entry
+    Row(
+        modifier =
+            Modifier
+                .clip(shape)
+                .background(colors.surfaceHigh)
+                .border(metrics.strokeThin, colors.primaryBright, shape)
+                .then(
+                    if (value == null) {
+                        Modifier.clickable(role = Role.Button) {
+                            val initial = percent.toString()
+                            entry = TextFieldValue(initial, selection = TextRange(0, initial.length))
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (value == null) {
+            Text(text = "$percent%", style = style)
+        } else {
+            val focusRequester = remember { FocusRequester() }
+            var wasFocused by remember { mutableStateOf(false) }
+            val parsed = value.text.toIntOrNull()?.takeIf { it in 0..100 }
+
+            fun commit() {
+                if (parsed != null) {
+                    entry = null
+                    onPowerChange(parsed.toDouble())
+                }
+            }
+
+            LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+            BasicTextField(
+                value = value,
+                onValueChange = { input ->
+                    if (input.text.length <= 3 && input.text.all { it in '0'..'9' }) entry = input
+                },
+                modifier =
+                    Modifier
+                        .width(30.dp)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                wasFocused = true
+                            } else if (wasFocused) {
+                                entry = null
+                            }
+                        }.onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.Enter, Key.NumPadEnter -> {
+                                    commit()
+                                    true
+                                }
+
+                                Key.Escape -> {
+                                    entry = null
+                                    true
+                                }
+
+                                else -> {
+                                    false
+                                }
+                            }
+                        },
+                singleLine = true,
+                textStyle = style.copy(color = if (parsed == null && value.text.isNotEmpty()) colors.statusCritical else style.color),
+                cursorBrush = SolidColor(colors.primaryBright),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { commit() }),
+            )
+            Text(text = "%", style = style)
+        }
     }
 }
 

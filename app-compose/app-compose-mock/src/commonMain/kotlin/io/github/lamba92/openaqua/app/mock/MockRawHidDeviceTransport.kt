@@ -226,7 +226,7 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
                                 }
                             }
 
-                            writeU16(layout.pwmOffset, rawPwm)
+                            layout.pwmOffset?.let { writeU16(it, rawPwm) }
                             writeU16(layout.voltageOffset, rawVoltage)
                             writeU16(layout.currentOffset, rawCurrent)
                             writeU16(layout.powerOffset, rawPower)

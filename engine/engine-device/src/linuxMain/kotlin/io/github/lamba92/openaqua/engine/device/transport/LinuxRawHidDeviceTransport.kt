@@ -22,9 +22,13 @@ import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import kotlinx.io.files.Path
 import platform.posix.EACCES
@@ -114,6 +118,9 @@ object LinuxRawHidDeviceTransport : RawHidDeviceTransport {
                 val cmd = hidiocgfeature(totalLen)
                 val ret = ioctl(fd, cmd, buf)
                 check(ret >= 0) { "ioctl HIDIOCGFEATURE failed on ${device.id} (totalLen=$totalLen)" }
+                if (device.productId == DeviceRegistry.AQUAERO.productId && reportId == 0x0B) {
+                    check(ret == totalLen && buf[0].toInt() == reportId) { "Invalid aquaero configuration report" }
+                }
 
                 val result = UByteArray(totalLen)
                 for (i in 0 until totalLen) {
@@ -209,7 +216,7 @@ object LinuxRawHidDeviceTransport : RawHidDeviceTransport {
             } finally {
                 close(fd)
             }
-        }
+        }.flowOn(Dispatchers.IO).conflate()
 
     override suspend fun feedBulkReports(
         device: RawHidDevice,

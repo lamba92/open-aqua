@@ -30,6 +30,13 @@ sealed interface ReportSigner {
      */
     fun sign(report: UByteArray): UByteArray
 
+    @Serializable
+    data object None : ReportSigner {
+        override val signatureSize: Int get() = 0
+
+        override fun sign(report: UByteArray): UByteArray = report
+    }
+
     /**
      * Standard USB CRC-16 checksum trailer used on modern Aquacomputer devices.
      * Computes CRC-16/USB over bytes 1 until end of payload and appends the 16-bit Big-Endian result (2 bytes).
@@ -76,10 +83,12 @@ sealed interface CommitStrategy {
      * in order to trigger the firmware EEPROM/Flash write routine (e.g. OCTO, QUADRO, D5 NEXT).
      *
      * @property report Raw bytes of the commit report (including Report ID and CRC checksum).
+     * @property useFeatureReport Send the commit as a HID feature report instead of an output report.
      */
     @Serializable
     data class SecondaryReport(
         val report: List<UByte> = defaultCommitReport,
+        val useFeatureReport: Boolean = false,
     ) : CommitStrategy {
         companion object {
             /**
@@ -105,7 +114,7 @@ sealed interface CommitStrategy {
 
     /**
      * Devices where transmitting the primary configuration report directly commits configuration to hardware memory
-     * without needing a secondary commit report (e.g. Aquaero, Aquastream XT, Poweradjust 3).
+     * without needing a secondary commit report (e.g. Aquastream XT, Poweradjust 3).
      */
     @Serializable
     data object Direct : CommitStrategy

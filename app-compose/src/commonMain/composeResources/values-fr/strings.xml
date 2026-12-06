@@ -62,6 +62,8 @@
     <string name="spec_display_oled">Écran OLED</string>
     <string name="spec_display_lcd">Écran LCD</string>
     <string name="spec_display_subtitle">Écran matériel</string>
+    <string name="sensor_coolant_header">Liquide de refroidissement</string>
+    <string name="sensor_conductivity">Conductivité</string>
     <string name="spec_coolant_quality">Qualité du liquide de refroidissement</string>
     <string name="spec_coolant_quality_supported">Pris en charge</string>
     <string name="spec_coolant_quality_subtitle">Sonde de conductivité</string>
@@ -87,10 +89,13 @@
     <string name="fan_rpm_short_disconnected">-- tr/min</string>
     <string name="fan_disconnected">Déconnecté</string>
     <string name="fan_pwm_value">%1$s%</string>
+    <string name="flash_dialog_error">Impossible d’enregistrer les réglages du ventilateur</string>
+    <string name="fan_read_only_notice">OpenAqua permet actuellement uniquement de surveiller ce canal.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>
     <string name="fan_power_value">%1$s W</string>
     <string name="metric_speed">Vitesse</string>
+    <string name="metric_output_level">Niveau de sortie</string>
     <string name="metric_pwm_duty">Rapport cyclique PWM</string>
     <string name="metric_voltage">Tension</string>
     <string name="metric_current">Courant</string>
@@ -297,6 +302,7 @@
     <string name="fan_limits_flash_hint">Le flashage enregistre les profils de courbe et les limites matérielles dans l'EEPROM de l'appareil.</string>
     <!-- Fan Diff Card Summaries -->
     <string name="fan_diff_summary_fixed">PWM fixe : %1$d%%</string>
+    <string name="fan_diff_summary_preset">Valeur fixe : %1$d %</string>
     <string name="fan_diff_summary_auto_curve">Courbe automatique • %1$s • %2$d°C - %3$d°C (%4$d%% - %5$d%%)</string>
     <string name="fan_diff_summary_custom_curve">Courbe personnalisée • %1$s • %2$d points</string>
     <string name="fan_diff_summary_target_temp">Température cible • %1$s • %2$s°C</string>

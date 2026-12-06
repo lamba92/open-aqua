@@ -11,36 +11,26 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.files.Path
-import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Instant
 
 /**
  * Emits the latest value from [this] flow, dropping intermediate values, with at least [period]
  * between emissions.
  */
 fun <T> Flow<T>.throttleLatest(period: Duration): Flow<T> =
-    flow {
-        var lastEmission: Instant = Instant.DISTANT_PAST
-        collect { value ->
-            val now = Clock.System.now()
-            val timeSinceLast = now - lastEmission
-            when {
-                timeSinceLast >= period -> {
-                    lastEmission = now
-                    emit(value)
-                }
-
-                else -> {
-                    delay(period - timeSinceLast)
-                    lastEmission = Clock.System.now()
-                    emit(value)
-                }
+    if (period <= Duration.ZERO) {
+        this
+    } else {
+        flow {
+            conflate().collect { value ->
+                emit(value)
+                delay(period)
             }
         }
     }

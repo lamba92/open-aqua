@@ -6,6 +6,7 @@ import io.github.lamba92.openaqua.app.feature.device.common.SensorItem
 import io.github.lamba92.openaqua.app.feature.device.common.resolveSensorName
 import io.github.lamba92.openaqua.app.model.SensorTargetType
 import io.github.lamba92.openaqua.app.model.VirtualSensorFeedSource
+import io.github.lamba92.openaqua.model.device.CoolantQualityTelemetry
 import io.github.lamba92.openaqua.model.device.DeviceId
 import io.github.lamba92.openaqua.model.device.SensorChannelKind
 import io.github.lamba92.openaqua.model.host.HostSensorId
@@ -84,6 +85,7 @@ sealed interface SensorsUiState {
         val offsetDrafts: Map<Int, Double> = emptyMap(),
         val isFlashingOffset: Boolean = false,
         val isApplyingVirtualFeed: Boolean = false,
+        val coolantQuality: CoolantQualityTelemetry? = null,
     ) : SensorsUiState {
         val selectedSensor: SensorItem?
             get() = sensors.firstOrNull { it.channel == selectedSensorChannel }
