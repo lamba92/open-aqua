@@ -22,8 +22,20 @@ fun DeviceDescriptor.validateRequestMatchesDevice(request: FlashConfigRequest) {
         requireNotNull(fan) {
             "Invalid fan channel $ch for $name"
         }
-        require(fan is FanChannelDescriptor.WithLimits) {
-            "Fan channel $ch does not support fan limits on $name"
+        when (fan) {
+            is FanChannelDescriptor.WithLimits -> {
+                Unit
+            }
+
+            is FanChannelDescriptor.Basic -> {
+                errorUnsupportedFanLimits(ch)
+            }
+
+            is FanChannelDescriptor.PresetControlled -> {
+                require(config is FixedFanConfig && config.channel == ch && config.powerPercent in 0.0..100.0) {
+                    "Fan channel $ch on $name requires a fixed output between 0 and 100 percent"
+                }
+            }
         }
         when (config) {
             is CopyFanConfig -> {
@@ -70,3 +82,6 @@ fun DeviceDescriptor.validateRequestMatchesDevice(request: FlashConfigRequest) {
         }
     }
 }
+
+private fun DeviceDescriptor.errorUnsupportedFanLimits(channel: Int): Nothing =
+    throw IllegalArgumentException("Fan channel $channel does not support fan limits on $name")

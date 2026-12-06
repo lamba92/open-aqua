@@ -204,10 +204,11 @@ object ConfigParser {
         fansCap: DeviceCapability.Fans,
     ): List<FanChannelConfig> =
         fansCap.channels.map { fan ->
+            if (fan is FanChannelDescriptor.PresetControlled) return@map AquaeroFanPresets.parse(report, fan)
             val limits =
                 when (fan) {
                     is FanChannelDescriptor.WithLimits -> parseFanLimits(report, fan.setupOffset, fansCap.limitsLayout)
-                    is FanChannelDescriptor.Basic -> FanLimits.Standard
+                    else -> FanLimits.Standard
                 }
             parseFanChannelConfig(report, fan.ctrlOffset, fan.channel, descriptor, limits)
         }

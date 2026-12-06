@@ -150,6 +150,7 @@ class SensorsViewModel(
                         if (current is SensorsUiState.Ready) {
                             current.copy(
                                 sensors = sensors,
+                                coolantQuality = deviceState.telemetry.coolantQuality,
                                 hideDisconnectedSensors = preferences.hideDisconnectedSensors,
                                 hideUnconfiguredVirtualSensors = preferences.hideUnconfiguredVirtualSensors,
                                 availableHostSensors = availableHostSensors,
@@ -159,6 +160,7 @@ class SensorsViewModel(
                             val initialChannel = sensors.firstOrNull { it.feedError != null }?.channel ?: 0
                             SensorsUiState.Ready(
                                 sensors = sensors,
+                                coolantQuality = deviceState.telemetry.coolantQuality,
                                 selectedSensorChannel = initialChannel,
                                 hideDisconnectedSensors = preferences.hideDisconnectedSensors,
                                 hideUnconfiguredVirtualSensors = preferences.hideUnconfiguredVirtualSensors,

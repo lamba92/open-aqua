@@ -418,6 +418,9 @@ data class FanLimits(
     }
 }
 
+/** Configures the aquaero to pass through the fixed value over the entire output range. */
+fun FanLimits.forAquaeroDirectOutput(): FanLimits = copy(minPowerPercent = 0.0, maxPowerPercent = 100.0, holdMinPower = false)
+
 /**
  * Complete device configuration state parsed from hardware memory.
  *

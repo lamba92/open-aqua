@@ -62,6 +62,8 @@
     <string name="spec_display_oled">Pantalla OLED</string>
     <string name="spec_display_lcd">Pantalla LCD</string>
     <string name="spec_display_subtitle">Pantalla de hardware</string>
+    <string name="sensor_coolant_header">Refrigerante</string>
+    <string name="sensor_conductivity">Conductividad</string>
     <string name="spec_coolant_quality">Calidad del refrigerante</string>
     <string name="spec_coolant_quality_supported">Compatible</string>
     <string name="spec_coolant_quality_subtitle">Sonda de conductividad</string>
@@ -87,10 +89,13 @@
     <string name="fan_rpm_short_disconnected">-- RPM</string>
     <string name="fan_disconnected">Desconectado</string>
     <string name="fan_pwm_value">%1$s%</string>
+    <string name="flash_dialog_error">No se pudieron guardar los ajustes del ventilador</string>
+    <string name="fan_read_only_notice">OpenAqua solo permite supervisar este canal por ahora.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>
     <string name="fan_power_value">%1$s W</string>
     <string name="metric_speed">Velocidad</string>
+    <string name="metric_output_level">Nivel de salida</string>
     <string name="metric_pwm_duty">Ciclo de trabajo PWM</string>
     <string name="metric_voltage">Voltaje</string>
     <string name="metric_current">Corriente</string>
@@ -297,6 +302,7 @@
     <string name="fan_limits_flash_hint">Flashear guarda los perfiles de curva y límites de hardware en la EEPROM del dispositivo.</string>
     <!-- Fan Diff Card Summaries -->
     <string name="fan_diff_summary_fixed">PWM fijo: %1$d%%</string>
+    <string name="fan_diff_summary_preset">Valor fijo: %1$d %</string>
     <string name="fan_diff_summary_auto_curve">Curva automática • %1$s • %2$d°C - %3$d°C (%4$d%% - %5$d%%)</string>
     <string name="fan_diff_summary_custom_curve">Curva personalizada • %1$s • %2$d puntos</string>
     <string name="fan_diff_summary_target_temp">Temperatura objetivo • %1$s • %2$s°C</string>

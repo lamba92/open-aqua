@@ -10,11 +10,15 @@ import io.github.lamba92.openaqua.app.model.targetTypeFor
 import io.github.lamba92.openaqua.app.ui.components.FeederStatus
 import io.github.lamba92.openaqua.model.device.CoolingChannelKind
 import io.github.lamba92.openaqua.model.device.CoolingChannelTelemetry
+import io.github.lamba92.openaqua.model.device.DeviceCapability
+import io.github.lamba92.openaqua.model.device.DeviceDescriptor
 import io.github.lamba92.openaqua.model.device.DeviceId
 import io.github.lamba92.openaqua.model.device.FanChannelConfig
+import io.github.lamba92.openaqua.model.device.FanChannelDescriptor
 import io.github.lamba92.openaqua.model.device.SensorChannelKind
 import io.github.lamba92.openaqua.model.device.SensorOffset
 import io.github.lamba92.openaqua.model.device.SensorTelemetry
+import io.github.lamba92.openaqua.model.device.findCapability
 import io.github.lamba92.openaqua.model.device.tempCelsiusOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -99,6 +103,8 @@ data class FanItem(
     val name: ChannelName = ChannelName.Default,
     val telemetry: CoolingChannelTelemetry,
     val config: FanChannelConfig,
+    val isConfigurable: Boolean = true,
+    val isPresetControlled: Boolean = false,
 )
 
 data class SensorItem(
@@ -207,17 +213,23 @@ val SensorItem.canBeHidden: Boolean
         }
 
 fun List<CoolingChannelTelemetry>.toPwmFanItems(
+    descriptor: DeviceDescriptor,
     configs: List<FanChannelConfig>,
     storedData: DeviceStoredData = DeviceStoredData(),
-): List<FanItem> =
-    map { tel ->
+): List<FanItem> {
+    val channels = descriptor.findCapability<DeviceCapability.Fans>()?.channels.orEmpty()
+    return map { tel ->
+        val channel = channels.firstOrNull { it.channel == tel.channel }
         FanItem(
             channel = tel.channel,
             name = storedData.fans[tel.channel]?.name ?: ChannelName.Default,
             telemetry = tel,
             config = configs.firstOrNull { it.channel == tel.channel } ?: error("No config for channel ${tel.channel}"),
+            isConfigurable = channel is FanChannelDescriptor.WithLimits || channel is FanChannelDescriptor.PresetControlled,
+            isPresetControlled = channel is FanChannelDescriptor.PresetControlled,
         )
     }
+}
 
 fun List<SensorTelemetry>.toSensorItems(
     offsets: List<SensorOffset>,

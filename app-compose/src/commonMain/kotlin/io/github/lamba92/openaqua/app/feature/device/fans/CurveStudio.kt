@@ -176,8 +176,9 @@ fun CurveStudio(
                 FixedModeControls(
                     powerPercent = draft.powerPercent,
                     onPowerChange = { onEvent(CurveStudioEvent.ChangeFixedPwm(it)) },
+                    showDescription = !fan.isPresetControlled,
                 )
-                visualizerGraph()
+                if (!fan.isPresetControlled) visualizerGraph()
             }
 
             is FanDraft.AutoCurve -> {
