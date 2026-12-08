@@ -8,31 +8,32 @@
 
 # OpenAqua
 
-> **An open-source, cross-platform thermal management and telemetry suite for Aquacomputer devices, designed for Linux and Windows.**
+> **An open-source, cross-platform thermal management and telemetry suite for Aquacomputer devices and host cooling hardware, built for Linux and Windows.**
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose-Multiplatform-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/lp/compose-multiplatform/)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-blue.svg)](https://github.com/lamba92/open-aqua)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose-Multiplatform%201.13.0-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/lp/compose-multiplatform/)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20(x64%20%7C%20ARM64)%20%7C%20Windows%20(x64)-blue.svg)](https://github.com/lamba92/open-aqua)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Available-0078D4.svg?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9mzt3w68t48f)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 
 ---
 
 ## What is OpenAqua?
 
-Aquacomputer hardware (**OCTO**, **QUADRO**, **D5 NEXT**, etc.) represents the gold standard in custom PC liquid cooling and thermal control. However, the official proprietary software (**Aquasuite**) is Windows-only (WPF/.NET) and tied to licensing models. On Linux, users have historically had to rely on Windows virtual machines or incomplete reverse-engineered scripts.
+Aquacomputer hardware (**OCTO**, **QUADRO**, **D5 NEXT**, etc.) represents the gold standard in custom PC liquid cooling and thermal control. However, the official proprietary software (**Aquasuite**) is Windows-only and tied to licensing models. On Linux, users have historically had to rely on Windows virtual machines or incomplete reverse-engineered scripts.
 
-**OpenAqua** provides a modern, transparent, and completely free thermal management solution built with Kotlin and Compose Multiplatform:
-- **Autonomous Hardware Operation**: Custom curves and fixed fan profiles are flashed directly to the device's onboard EEPROM/firmware. Once flashed, the device executes the curve in hardware—cooling remains fully active even if the app is closed or the host OS crashes.
-- **Modern Compose Desktop UI**: A responsive, themeable desktop interface for visualizing fan curves, monitoring real-time telemetry, calibrating physical sensors, and streaming host temperatures into virtual sensor slots.
-- **Cross-Platform**: Designed from the ground up for both **Linux** (native HIDRAW ioctl + sysfs) and **Windows** (native Win32 HID subsystem).
-- **Stateless Native Engine**: A lightweight standalone CLI binary (`open-aqua-device-engine`) for headless monitoring, script integration, and daemonless operation.
+**OpenAqua** provides a modern, transparent, and completely free thermal management solution built as a native **Kotlin/Native + Compose Multiplatform** (`compose-desktop-native` / SDL3) desktop application:
+- **Autonomous Hardware Operation**: Custom curves, target temperatures, and fixed fan profiles are flashed directly to the device's onboard EEPROM/firmware. Once flashed, the device executes the curve in hardware—cooling remains active even if the app is closed or the host OS crashes.
+- **Host Sensor & Fan Control**: Monitor host CPU, GPU (including NVIDIA via NVML on Linux), motherboard, RAM, and storage sensors, and control motherboard PWM fans with BIOS-restore safety hooks (`sysfs` `hwmon` on Linux, `libhwmon` + PawnIO on Windows).
+- **Virtual Temperature Sensor Feeding**: Stream live host temperatures (CPU package, GPU hotspot, etc.) or cross-device readings into Aquacomputer virtual sensor slots to drive hardware curves.
+- **Native Zero-JVM Footprint**: Hardware access (`:engine:engine-device`, `:engine:engine-host`) compiles directly alongside the desktop UI into a single standalone native binary for Linux (`x86_64`, `arm64`) and Windows (`x86_64`).
 
 ---
 
 ## 📸 Interface Overview
 
 ### Fans & Custom Curve Studio
-Configure autonomous curve-based or fixed PWM profiles per channel with live RPM feedback and safety minimums:
+Configure autonomous curve-based, target-temperature, copy, or fixed PWM profiles per channel with live RPM feedback and hardware safety limits:
 ![OpenAqua Fan Curves and Speeds](docs/screenshots/fans_screen.jpg)
 
 ### Real-Time Sensors & Temperature Offsets
@@ -52,16 +53,16 @@ Inspect USB descriptors, firmware revisions, hardware serial numbers, and channe
 ## ⚠️ Supported Hardware & Testing Status
 
 > [!NOTE]
-> All Aquacomputer devices share USB Vendor ID `0x0C70`. OpenAqua interfaces directly with hardware over USB HID (using native `hidraw` on Linux with rootless `udev` rules, and the native Win32 HID subsystem on Windows).
+> All Aquacomputer devices share USB Vendor ID `0x0C70`. OpenAqua interfaces directly with hardware in-process over native OS APIs (Linux `hidraw` / `USBDEVFS` and Windows Win32 HID / `WinUSB`).
 >
-> - **Physically Verified on Hardware**: Extensively tested on an **Aquacomputer OCTO** under **Linux (Bazzite)** and **Windows**.
-> - **Driver & Protocol Support**: Descriptors, telemetry parsing, and EEPROM flash protocols are implemented across the entire Aquacomputer ecosystem based on hardware specifications and reverse engineering. Community feedback and bug reports are warmly welcomed!
-> - **Planned Features**: Direct RGBpx / ARGB LED pattern editing and host-side software curve streaming are scheduled for upcoming releases.
+> - **Physically Verified on Hardware**: Extensively tested on an **Aquacomputer OCTO** under **Linux** and **Windows**.
+> - **Driver & Protocol Support**: Descriptors, telemetry parsing, and EEPROM flash protocols are implemented across the Aquacomputer ecosystem based on hardware specifications and reverse engineering. Community feedback and bug reports are warmly welcomed!
+> - **In Progress**: Direct RGBpx / ARGB LED pattern editing in the UI (protocol encoding/decoding is already implemented in `:engine:engine-device`).
 
 ### 🎮 Fan & Pump Controllers
 | Device | USB Product ID | Cooling Channels | Temperature Sensors | Flow Sensor | Virtual Sensors | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Aquacomputer OCTO** | `0xF011` | 8 PWM Channels | 4 Physical (Calibrated NTC) | 1 Calibrated Port | 16 Channels (67B) | 🟢 **Physically Verified & Tested** |
+| **Aquacomputer OCTO** | `0xF011` | 8 PWM Channels | 4 Physical (Calibrated NTC) | 1 Calibrated Port | 16 Channels (51B) | 🟢 **Physically Verified & Tested** |
 | **Aquacomputer QUADRO** | `0xF00D` | 4 PWM Channels | 4 Physical (Calibrated NTC) | 1 Calibrated Port | 16 Channels (67B) | 🟢 **Full Protocol & Limits Support** |
 | **Aquacomputer Aquaero 5 / 6** | `0xF001` | 4 Channels (PWM / Voltage) | Up to 8 Physical Inputs | 2 Flow Inputs | — | 🟢 **Descriptor & Telemetry Support** |
 | **Aquacomputer Poweradjust 3** | `0xF0BD` | 1 High-Power Channel | 1 Physical Input | — | — | 🟢 **Descriptor & Telemetry Support** |
@@ -75,7 +76,7 @@ Inspect USB descriptors, firmware revisions, hardware serial numbers, and channe
 
 ### 📊 Sensors & System Protection
 | Device | USB Product ID | Primary Functions | Temperature Sensors | Display / Indicators | Status |
-| :--- | :---: | :---: | :---: | :---: | :--- |
+| :--- | :---: | :--- | :---: | :---: | :--- |
 | **Aquacomputer HIGH FLOW NEXT** | `0xF012` | High-precision Flow Rate, Coolant Quality & Electrical Conductivity | Integrated Coolant Temp | OLED + RGBpx | 🟢 **Telemetry & Sensor Parsing** |
 | **Aquacomputer High Flow USB** | `0xF003` | Dedicated Flow Rate & Telemetry | 1 Physical Input | — | 🟢 **Telemetry & Sensor Parsing** |
 | **Aquacomputer LEAKSHIELD** | `0xF014` | Vacuum-based Leak Prevention, Pressure Sensing & Deaeration | Pressure / Vacuum Sensor | OLED + RGBpx | 🟢 **Telemetry & Status Monitoring** |
@@ -83,205 +84,117 @@ Inspect USB descriptors, firmware revisions, hardware serial numbers, and channe
 ### 🌈 Lighting & RGBpx Controllers
 | Device | USB Product ID | Lighting Outputs | Temperature Sensors | Virtual Sensors | Status |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Aquacomputer FARBWERK 360** | `0xF010` | 4 Addressable RGBpx Ports (up to 360 ARGB LEDs) | 4 Physical Inputs | 16 Channels (67B) | 🟢 **Descriptor & Sensor Support** |
+| **Aquacomputer FARBWERK 360** | `0xF010` | 4 Addressable RGBpx Ports (up to 360 ARGB LEDs) | 4 Physical Inputs | 16 Channels (51B) | 🟢 **Descriptor & Sensor Support** |
 | **Aquacomputer FARBWERK (Classic)** | `0xF00A` | 4 Analog 12V RGB Channels | 4 Physical Inputs | — | 🟢 **Descriptor & Sensor Support** |
 
 ---
 
-## 📥 Direct Downloads & Standalone Packages (Recommended)
+## 📥 Downloads & Distribution
 
-Pre-packaged standalone release artifacts are available directly on [**GitHub Releases**](https://github.com/lamba92/open-aqua/releases/latest):
+Pre-built CalVer release packages (with `.sha256` checksums) are published to [**GitHub Releases**](https://github.com/lamba92/open-aqua/releases/latest):
 
-### Linux (x86_64)
-- **AppImage**: Standalone portable bundle ([open-aqua-1.0.3-linux-x64.AppImage](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-1.0.3-linux-x64.AppImage))
-- **DEB**: Debian / Ubuntu package ([open-aqua_1.0.3_amd64.deb](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua_1.0.3_amd64.deb))
-- **RPM**: Fedora / openSUSE / RHEL package ([open-aqua-1.0.3-1.x86_64.rpm](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-1.0.3-1.x86_64.rpm))
-- **Tarball**: Standalone archive ([open-aqua-1.0.3-linux-x64.tar.gz](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-1.0.3-linux-x64.tar.gz))
-- **Native Engine CLI**: Headless standalone binary ([open-aqua-device-engine-1.0.3-linux-x64](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-device-engine-1.0.3-linux-x64))
+### Linux (`x86_64` & `ARM64`)
+- **AppImage (`x86_64`)**: `open-aqua-<version>-linux-x64.AppImage`
+- **Tarballs (`x86_64` / `ARM64`)**: `open-aqua-<version>-linux-x64.tar.gz`, `open-aqua-<version>-linux-arm64.tar.gz`
 
-### Windows (x86_64)
-- **MSIX Package**: Windows app package ([open-aqua-1.0.3.msix](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-1.0.3.msix))
-- **MSI Installer**: Windows installer package ([open-aqua-1.0.3.msi](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-1.0.3.msi))
-- **Portable ZIP**: Standalone archive ([open-aqua-1.0.3-windows-x64.zip](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-1.0.3-windows-x64.zip))
-- **Native Engine CLI**: Headless standalone executable ([open-aqua-device-engine-1.0.3-windows-x64.exe](https://github.com/lamba92/open-aqua/releases/download/1.0.3/open-aqua-device-engine-1.0.3-windows-x64.exe))
+### Windows (`x86_64`)
+- **Microsoft Store**: [**Get it from Microsoft Store**](https://apps.microsoft.com/detail/9mzt3w68t48f) (`9MZT3W68T48F`)
+- **MSI Installer**: `open-aqua-<version>-windows-x64.msi`
+- **Portable ZIP**: `open-aqua-<version>-windows-x64.zip`
+- **Standalone MSIX**: `open-aqua-<version>-windows-x64.msix`
 
----
-
-## 📦 App Stores & Distribution Status
-
-| Channel / Store | Platform | Status & Installation |
+### App Stores & Package Repositories
+| Channel / Store | Platform | Installation / Status |
 | :--- | :---: | :--- |
-| **Snap Store** | Linux | `sudo snap install open-aqua`<br>*(Published to `stable` channel)* |
-| **Flathub** | Linux | ⏳ **Under Review** ([Submission PR #11084](https://github.com/flathub/flathub/pull/11084))<br>Test build ref:<br>`flatpak install --user https://dl.flathub.org/build-repo/338893/io.github.lamba92.openaqua.flatpakref` |
-| **Microsoft Store** | Windows | ⏳ **Submission Pending Review**<br>*(Direct MSIX & MSI packages available above)* |
-| **Arch Linux (AUR)** | Linux | ⏳ **In Progress** (`open-aqua-bin`) |
+| **Microsoft Store** | Windows (`x64`) | 🟢 [**Published on Microsoft Store**](https://apps.microsoft.com/detail/9mzt3w68t48f) (`9MZT3W68T48F`) |
+| **Snap Store** | Linux (`x64`) | `sudo snap install open-aqua` |
+| **Flathub** | Linux | `io.github.lamba92.openaqua` ([PR #11084](https://github.com/flathub/flathub/pull/11084), synced via release workflow) |
+| **Arch Linux (AUR)** | Linux | `open-aqua-bin` |
 
 ---
 
 ## 🔒 Platform Details & Permissions
 
 ### Linux
-- **Driver**: Communicates with the kernel's `/dev/hidraw*` interface via `HIDIOCGFEATURE` and `HIDIOCSFEATURE` ioctls.
-- **Rootless USB Access (udev)**: The desktop application includes a one-click udev configuration under Settings. Alternatively, create `/etc/udev/rules.d/99-aquacomputer.rules` manually:
+- **Aquacomputer USB HID & Bulk**:
+  - Reads/writes `/dev/hidraw*` via `HIDIOCGFEATURE` and `HIDIOCSFEATURE` ioctls for telemetry (`0x01`), config (`0x03`), and commit (`0x02`).
+  - Accesses `/dev/bus/usb/*` via `USBDEVFS` bulk transfers (`Endpoint 0x02`) for virtual sensor feeding (`0x04`).
+- **Host Hardware**: Reads/writes `/sys/class/hwmon` (with optional `libnvidia-ml.so` NVML GPU telemetry via `dlopen`), registering signal/`atexit` hooks to restore BIOS fan curves on exit.
+- **Rootless USB Access (`udev`)**: OpenAqua detects missing permissions and offers one-click installation via `pkexec` into `/etc/udev/rules.d/60-open-aqua.rules`:
   ```udev
-  SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c70", MODE="0666", TAG+="uaccess"
+  KERNEL=="hidraw*", ATTRS{idVendor}=="0c70", MODE="0666", TAG+="uaccess"
+  SUBSYSTEM=="usb", ATTRS{idVendor}=="0c70", MODE="0666", TAG+="uaccess"
   ```
-  Apply rules:
+  Apply manually if desired:
   ```bash
   sudo udevadm control --reload-rules && sudo udevadm trigger
   ```
 
 ### Windows
-- **Driver**: Uses native Win32 HID APIs (`hid.dll` via Kotlin/Native cinterop).
-- **Report Routing**:
-  - Control configuration (Report `0x03`): Transferred via `HidD_SetFeature`.
-  - Commit trigger (Report `0x02`): Written via `HidD_SetOutputReport` matching Windows HID report descriptors.
-- No third-party drivers (like WinUSB or libusbK) required; works out-of-the-box with Windows default HID class driver.
-
----
-
-## 🛠️ Standalone Engine CLI (`open-aqua-device-engine`)
-
-For headless systems, automation, or integration with external scripts, the native engine CLI provides JSON / NDJSON output:
-
-```bash
-$ open-aqua-device-engine --help
-Usage: open-aqua-device-engine [<options>] <command> [<args>]...
-
-  OpenAqua native hardware engine CLI. Provides low-level USB HID hardware
-  control for Aquacomputer devices.
-```
-
-### 1. Discover Connected Devices
-```bash
-$ open-aqua-device-engine devices
-```
-```json
-{
-  "devices": [
-    {
-      "id": "10000-00001",
-      "alias": "octo-1",
-      "type": "OCTO",
-      "name": "Aquacomputer OCTO",
-      "serial": "10000-00001",
-      "firmwareVersion": 1020
-    }
-  ]
-}
-```
-
-### 2. Inspect Hardware Descriptors
-```bash
-$ open-aqua-device-engine descriptors --type OCTO --pretty
-```
-
-### 3. Read Snapshot Telemetry
-```bash
-$ open-aqua-device-engine telemetry --device octo-1 --pretty
-```
-```json
-{
-  "type": "octo",
-  "flowRateDlH": 182,
-  "fans": [
-    {
-      "channel": 0,
-      "rpm": 2310,
-      "powerWatts": 0.0,
-      "voltageVolts": 12.03,
-      "currentAmps": 0.0,
-      "pwmPercent": 24.0
-    }
-  ],
-  "sensors": [
-    {
-      "channel": 0,
-      "tempCelsius": 36.2,
-      "isVirtual": false
-    }
-  ]
-}
-```
-
-### 4. Continuous Telemetry Streaming (NDJSON)
-Stream live telemetry samples as line-delimited JSON for logging or feeding into Home Assistant / Prometheus:
-```bash
-$ open-aqua-device-engine stream-telemetry --device octo-1
-```
-
-### 5. Read Hardware EEPROM Configuration
-```bash
-$ open-aqua-device-engine config read --device octo-1 --pretty
-```
-
-### 6. Flash Hardware Configuration
-Atomically flash modified fan curves or fixed PWM settings into EEPROM:
-```bash
-$ open-aqua-device-engine config flash --device octo-1 --request '{"fans":{"0":{"type":"fixed","channel":0,"powerPercent":50.0}}}'
-```
-Or flash from a profile file:
-```bash
-$ open-aqua-device-engine config flash --device octo-1 --file custom-profile.json
-```
-
-### 7. Feed Software / Virtual Temperature Sensors
-Stream external temperature readings (e.g. CPU package, GPU hotspot) from host monitoring tools directly to the hardware's virtual sensor slots:
-```bash
-$ echo '{"sensors":{"0":45.2,"1":58.0}}' | open-aqua-device-engine feed-virtual-sensors --device octo-1
-```
+- **Aquacomputer USB HID & WinUSB**:
+  - Uses native Win32 HID APIs (`hid.dll`, `setupapi.dll` via Kotlin/Native cinterop): `HidD_GetFeature` / `HidD_SetFeature` for Report `0x03`, and `HidD_SetOutputReport` (with `WriteFile` fallback) for Commit Report `0x02` matching Windows HID report descriptors.
+  - Uses `WinUSB` (`winusb.dll`) on Interface 0 for virtual sensor bulk feeding (`Report 0x04`).
+- **Host Hardware**: Uses [`libhwmon`](https://github.com/lamba92/libhwmon) paired with the **PawnIO** kernel driver (installed automatically via `winget install --id namazso.PawnIO` from the in-app permission prompt if missing). The app prompts for UAC elevation at startup for hardware register access.
 
 ---
 
 ## 🏗️ Building from Source
 
 ### Prerequisites
-- **JDK 21+** (Temurin, Corretto, etc.)
-- C compiler toolchain for native modules (GCC/Clang on Linux, MinGW on Windows)
+- **JDK 21+** (Temurin / Microsoft OpenJDK / JetBrains Runtime for `:assets`)
+- **Linux native build dependencies** (Ubuntu/Debian example from [CI](.github/workflows/check.yml)):
+  ```bash
+  sudo apt-get install -y libfuse2 file libasound2-dev libfontconfig1-dev libgl-dev libx11-dev zlib1g-dev
+  ```
+- **Windows**: Standard Kotlin/Native `mingwX64` toolchain (managed by Gradle) + Windows SDK / WiX (downloaded automatically during MSI/MSIX packaging).
 
-### Build Desktop Application
+### Run Without Physical Hardware (Mock Mode)
 ```bash
-# Run desktop application in development mode
-./gradlew :app-compose:app-compose-linux-x64:run
+# Linux (x64 / arm64)
+./gradlew :app-compose:app-compose-mock:runDebugExecutableLinuxX64
 
-# Package AppImage (Linux)
-./gradlew :packaging:packageReleaseAppImage
-
-# Install AppImage to ~/.local with desktop menu integration (Linux)
-./gradlew :packaging:installReleaseAppImage
-
-# Build all release packages for the current OS (AppImage, deb, rpm, tar.gz or MSI, zip, MSIX)
-./gradlew release
+# Windows (x64)
+.\gradlew.bat :app-compose:app-compose-mock:runDebugExecutableMingwX64
 ```
 
-### Build Native Engine CLI
+### Build & Package Desktop Releases
 ```bash
-# Build Linux production native engine binary
-./gradlew :engine:engine-device:engine-device-prod:linkReleaseExecutableLinuxX64
+# Build release packages for the current host OS & architecture (into app-compose/build/releases/)
+./gradlew :app-compose:release
 
-# Build Windows production native engine binary
-./gradlew :engine:engine-device:engine-device-prod:linkReleaseExecutableMingwX64
+# Or target explicitly:
+./gradlew :app-compose:releaseLinuxX64
+./gradlew :app-compose:releaseLinuxArm64
+.\gradlew.bat :app-compose:releaseMingwX64 :app-compose:packageReleaseMsixMingwX64
+
+# Install Linux AppImage + desktop menu integration to ~/.local
+./gradlew :app-compose:installReleaseAppImage
 ```
-Binaries will be placed in `engine/engine-device/engine-device-prod/build/bin/<target>/releaseExecutable/`.
 
-### Run Tests & Quality Checks
+### Tests, Linting & Asset Generators
 ```bash
-# Run unit tests and ktlint checks across all modules
-./gradlew check
+# Run unit tests, ktlintCheck (1.8.0), and verifyLocalizationConsistency
+./gradlew :buildSrc:ktlintCheck check
 
-# Run live hardware tests on Linux (requires connected Aquacomputer OCTO)
-./gradlew :engine:engine-device:engine-device-prod:linuxX64Test -Ptest.hardware=true
+# Auto-format Kotlin & Gradle Kotlin DSL files
+./gradlew ktlintFormat :buildSrc:ktlintFormat
 
-# Re-generate screenshots
+# Regenerate 4K screenshots in docs/screenshots/ (Linux x64, uses xvfb-run if available)
 ./gradlew :app-compose:app-compose-screenshots:generateScreenshots
+
+# Regenerate SVG/PNG/ICO/ICNS brand assets from :assets
+./gradlew :assets:generateBrandAssets
 ```
 
 ---
 
 ## 📚 Further Documentation
 
-- **[assets/BRAND_GUIDELINES.md](assets/BRAND_GUIDELINES.md)**: Brand color palette, typography, and icon asset specifications.
-- **[docker/windows-test/README.md](docker/windows-test/README.md)**: Automated Docker + QEMU/KVM Windows testing environment for validating Windows builds against physical USB devices.
+- **[HOST_FAN_CONTROL.md](HOST_FAN_CONTROL.md)**: Architecture of in-process host sensor monitoring and software PWM fan control.
+- **[docs/devices/README.md](docs/devices/README.md)** & **[docs/devices/SPECIFICATIONS.md](docs/devices/SPECIFICATIONS.md)**: Low-level Aquacomputer USB HID & WinUSB protocol specifications.
+- **[assets/BRAND_GUIDELINES.md](assets/BRAND_GUIDELINES.md)**: Brand color palette, typography, and deterministic icon asset generation.
+- **[docker/windows-test/README.md](docker/windows-test/README.md)**: Docker + KVM/QEMU Windows USB passthrough testing environment.
+- **[AGENTS.md](AGENTS.md)**: Repository module map, coding conventions, and AI skills.
 
 ---
 

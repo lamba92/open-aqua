@@ -55,13 +55,13 @@ echo Checking OCTO USB Device presence in Windows PnP...
 powershell -Command "Get-PnpDevice | Where-Object { $_.InstanceId -like '*0C70*' } | Select-Object Status, Class, FriendlyName, InstanceId"
 
 echo.
-if exist "engine\engine-device\engine-device-prod\build\bin\mingwX64\debugTest\test.exe" (
+if exist "engine\engine-device\build\bin\mingwX64\debugTest\test.exe" (
     echo Found pre-compiled native test binary. Running test.exe directly...
-    "engine\engine-device\engine-device-prod\build\bin\mingwX64\debugTest\test.exe"
+    "engine\engine-device\build\bin\mingwX64\debugTest\test.exe"
     set TEST_RESULT=!ERRORLEVEL!
 ) else (
-    echo Running OCTO hardware tests via Gradle...
-    call gradlew.bat :engine:engine-device:engine-device-prod:mingwX64Test -Ptest.hardware=true -Dorg.gradle.jvmargs="-Xmx2g"
+    echo Running engine tests via Gradle...
+    call gradlew.bat :engine:engine-device:mingwX64Test :engine:engine-host:mingwX64Test -Dorg.gradle.jvmargs="-Xmx2g"
     set TEST_RESULT=!ERRORLEVEL!
 )
 

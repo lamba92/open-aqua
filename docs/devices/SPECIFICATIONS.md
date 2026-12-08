@@ -157,10 +157,10 @@ The Linux HID subsystem does not expose vendor-specific bulk endpoints on Interf
 5. Transmits the raw bulk report via `ioctl(fd, USBDEVFS_BULK, &bulk_transfer)` targeting Endpoint `0x02`.
 
 #### 5. Required Linux Udev Permissions
-By default, USB device nodes and hidraw nodes are restricted to `root:root`. For non-root operation, OpenAqua provides a udev rule (`/etc/udev/rules.d/70-open-aqua.rules`):
+By default, USB device nodes and hidraw nodes are restricted to `root:root`. For non-root operation, OpenAqua installs a udev rule (`/etc/udev/rules.d/60-open-aqua.rules`):
 ```udev
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c70", TAG+="uaccess"
-SUBSYSTEM=="usb", ATTRS{idVendor}=="0c70", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0c70", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0c70", MODE="0666", TAG+="uaccess"
 ```
 
 ---
@@ -201,10 +201,10 @@ To access Bulk Endpoint `0x02` on Interface 0 on Windows:
 
 ### 2.4 Why a Native Kotlin/Native Engine?
 
-OpenAqua avoids running native hardware code inside the JVM (e.g. via `libusb`, `usb4java`, or `hidapi` wrappers):
-1. **JVM Crash Immunity**: Native driver crashes or segfaults (e.g., pulling a USB cable mid-bulk transfer) terminate only the isolated helper process, never taking down the Compose Desktop UI.
-2. **Zero Native Dependency Hell**: No external dynamic libraries (`.so` or `.dll`) need to be installed in system directories. The compiled binary (`open-aqua-engine`) is statically linked, bundled in JAR application resources, extracted to user cache on first run, and executed via `ProcessBuilder`.
-3. **Strict Separation of Privilege**: The engine can be cleanly invoked with elevated privileges or via polkit/sudo if udev permissions are missing, without elevating the graphical user interface.
+OpenAqua compiles both `:engine:engine-device` and the Compose desktop application (`:app-compose` via `compose-desktop-native`) to native binaries, avoiding JVM/JNI wrappers (`libusb`, `usb4java`, `hidapi`):
+1. **Direct OS Subsystem Access**: `:engine:engine-device` calls Linux POSIX/`ioctl` and Windows Win32 `cinterop` APIs directly in-process without JNI marshaling overhead.
+2. **Minimal Runtime Dependencies**: No JVM installation or third-party USB HID wrapper libraries are required on the target machine—Linux talks straight to kernel `hidraw`/`USBDEVFS`, and Windows uses built-in `hid.dll`, `setupapi.dll`, and `winusb.dll`.
+3. **Clean Privilege Handling**: On Linux, rootless `udev` rules (`/etc/udev/rules.d/60-open-aqua.rules`) avoid running the GUI as root; on Windows, the native binary prompts for UAC elevation at launch for low-level device and PawnIO/host hardware access.
 
 ---
 

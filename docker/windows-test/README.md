@@ -30,7 +30,7 @@ This directory provides an automated environment using [dockurr/windows](https:/
    Or manually:
    ```cmd
    cd C:\workspace
-   gradlew.bat :engine:engine-prod:mingwX64Test -Ptest.hardware=true --info
+   gradlew.bat :engine:engine-device:mingwX64Test :engine:engine-host:mingwX64Test --info
    ```
 
 4. **Shut down the VM when done:**
