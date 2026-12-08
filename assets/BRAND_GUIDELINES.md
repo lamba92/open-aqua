@@ -2,9 +2,9 @@
 
 This document defines the official brand identity, color palette, typography, and icon asset specifications for **open-aqua**.
 
-> **Reproducible Asset Generation**: All vector (`.svg`) and binary (`.png`, `.ico`, `.icns`) brand assets are generated deterministically by the `:assets` Kotlin/JVM module into [`assets/generated/`](generated/) (using shared color tokens from `:core-theme`) and committed to the repository. To regenerate and sync all assets after adjusting colors, geometry, or margins in [`BrandAssetGenerator.kt`](src/main/kotlin/io/github/lamba92/openaqua/brand/BrandAssetGenerator.kt) or [`OpenAquaPalette.kt`](../core-theme/src/main/kotlin/io/github/lamba92/openaqua/theme/OpenAquaPalette.kt), run:
+> **Reproducible Asset Generation**: All vector (`.svg`) and binary (`.png`, `.ico`, `.icns`) brand assets are generated deterministically by the `:assets` Kotlin/JVM module into [`assets/generated/`](generated/) (using shared color tokens from `:core-theme`) and committed to the repository. To regenerate and sync all assets after adjusting colors, geometry, or margins in [`BrandAssetGenerator.kt`](src/main/kotlin/io/github/lamba92/openaqua/brand/BrandAssetGenerator.kt) or [`OpenAquaPalette.kt`](../core-theme/src/commonMain/kotlin/io/github/lamba92/openaqua/theme/OpenAquaPalette.kt), run:
 > ```bash
-> ./gradlew generateBrandAssets
+> ./gradlew :assets:generateBrandAssets
 > ```
 
 ---
