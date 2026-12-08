@@ -62,6 +62,8 @@
     <string name="spec_display_oled">OLED-Display</string>
     <string name="spec_display_lcd">LCD-Display</string>
     <string name="spec_display_subtitle">Hardware-Bildschirm</string>
+    <string name="sensor_coolant_header">Kühlmittel</string>
+    <string name="sensor_conductivity">Leitfähigkeit</string>
     <string name="spec_coolant_quality">Kühlmittelqualität</string>
     <string name="spec_coolant_quality_supported">Unterstützt</string>
     <string name="spec_coolant_quality_subtitle">Leitfähigkeitssonde</string>
@@ -87,10 +89,13 @@
     <string name="fan_rpm_short_disconnected">-- RPM</string>
     <string name="fan_disconnected">Getrennt</string>
     <string name="fan_pwm_value">%1$s%</string>
+    <string name="flash_dialog_error">Lüftereinstellungen konnten nicht gespeichert werden</string>
+    <string name="fan_read_only_notice">Für diesen Kanal ist in OpenAqua derzeit nur die Überwachung verfügbar.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>
     <string name="fan_power_value">%1$s W</string>
     <string name="metric_speed">Drehzahl</string>
+    <string name="metric_output_level">Ausgang</string>
     <string name="metric_pwm_duty">PWM-Tastgrad</string>
     <string name="metric_voltage">Spannung</string>
     <string name="metric_current">Stromstärke</string>
@@ -297,6 +302,7 @@
     <string name="fan_limits_flash_hint">Flashen überträgt Kurvenprofile und Hardwaregrenzen in das Geräte-EEPROM.</string>
     <!-- Fan Diff Card Summaries -->
     <string name="fan_diff_summary_fixed">Festes PWM: %1$d%%</string>
+    <string name="fan_diff_summary_preset">Festwert: %1$d %</string>
     <string name="fan_diff_summary_auto_curve">Auto-Kurve • %1$s • %2$d°C - %3$d°C (%4$d%% - %5$d%%)</string>
     <string name="fan_diff_summary_custom_curve">Benutzerdefinierte Kurve • %1$s • %2$d Punkte</string>
     <string name="fan_diff_summary_target_temp">Solltemperatur • %1$s • %2$s°C</string>

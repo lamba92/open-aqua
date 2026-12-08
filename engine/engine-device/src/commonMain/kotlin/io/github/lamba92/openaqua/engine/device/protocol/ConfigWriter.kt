@@ -231,13 +231,19 @@ object ConfigWriter {
             val fan =
                 fansCap?.channels?.firstOrNull { it.channel == channel }
                     ?: error("Unknown fan channel $channel for ${descriptor.name}")
-            when (config) {
-                is LimitsOnlyFanConfig -> Unit
-                else -> encodeFanChannelConfig(report, fan.ctrlOffset, config, descriptor)
-            }
             when (fan) {
-                is FanChannelDescriptor.WithLimits -> encodeFanLimits(report, fan.setupOffset, config.limits, limitsLayout)
-                is FanChannelDescriptor.Basic -> Unit
+                is FanChannelDescriptor.PresetControlled -> {
+                    AquaeroFanPresets.apply(report, fan, config as FixedFanConfig)
+                }
+
+                is FanChannelDescriptor.WithLimits -> {
+                    if (config !is LimitsOnlyFanConfig) encodeFanChannelConfig(report, fan.ctrlOffset, config, descriptor)
+                    encodeFanLimits(report, fan.setupOffset, config.limits, limitsLayout)
+                }
+
+                is FanChannelDescriptor.Basic -> {
+                    Unit
+                }
             }
         }
         request.sensorOffsets?.let { offsets ->
@@ -261,6 +267,7 @@ object ConfigWriter {
     fun verifyFlashConfig(
         expected: FlashConfigRequest,
         actual: DeviceConfig,
+        expectedPresetLimits: Map<Int, FanLimits> = emptyMap(),
     ) {
         expected.fans?.forEach { (channel, expConfig) ->
             val actConfig =
@@ -269,7 +276,7 @@ object ConfigWriter {
             if (expConfig !is LimitsOnlyFanConfig) {
                 verifyFanChannelConfig(expected = expConfig, actual = actConfig)
             }
-            val expLimits = expConfig.limits
+            val expLimits = expectedPresetLimits[channel] ?: expConfig.limits
             val actLimits = actConfig.limits
             check(abs(actLimits.minPowerPercent - expLimits.minPowerPercent) <= 0.2) {
                 "Verification failed on fan $channel minPower: expected ${expLimits.minPowerPercent}%, read ${actLimits.minPowerPercent}%"

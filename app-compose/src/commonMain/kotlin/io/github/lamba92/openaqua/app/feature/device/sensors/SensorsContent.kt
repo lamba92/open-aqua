@@ -87,11 +87,14 @@ import open_aqua.app_compose.generated.resources.ic_sensor
 import open_aqua.app_compose.generated.resources.ic_sensors
 import open_aqua.app_compose.generated.resources.ic_tune
 import open_aqua.app_compose.generated.resources.ic_warning
+import open_aqua.app_compose.generated.resources.info_not_available
 import open_aqua.app_compose.generated.resources.metric_live_temperature
 import open_aqua.app_compose.generated.resources.metric_offset_calibration
 import open_aqua.app_compose.generated.resources.metric_probe_type
 import open_aqua.app_compose.generated.resources.rename_dialog_title
 import open_aqua.app_compose.generated.resources.sensor_channel_pin
+import open_aqua.app_compose.generated.resources.sensor_conductivity
+import open_aqua.app_compose.generated.resources.sensor_coolant_header
 import open_aqua.app_compose.generated.resources.sensor_coolant_pin
 import open_aqua.app_compose.generated.resources.sensor_feeder_apply
 import open_aqua.app_compose.generated.resources.sensor_feeder_desc
@@ -133,6 +136,7 @@ import open_aqua.app_compose.generated.resources.sensor_temp_short_value
 import open_aqua.app_compose.generated.resources.sensor_virtual_pin
 import open_aqua.app_compose.generated.resources.sensors_screen_subtitle
 import open_aqua.app_compose.generated.resources.sensors_screen_title
+import open_aqua.app_compose.generated.resources.spec_coolant_quality
 import open_aqua.app_compose.generated.resources.temperature_probes_header
 import open_aqua.app_compose.generated.resources.virtual_sensors_header
 import open_aqua.app_compose.generated.resources.visibility_no_sensors_visible
@@ -207,6 +211,20 @@ fun SensorsContent(
         title = stringResource(Res.string.sensors_screen_title),
         subtitle = stringResource(Res.string.sensors_screen_subtitle),
         selectorContent = {
+            state.coolantQuality?.let { coolant ->
+                val notAvailable = stringResource(Res.string.info_not_available)
+                ChannelSelectorSection(title = stringResource(Res.string.sensor_coolant_header)) {
+                    SensorMetricCard(
+                        label = stringResource(Res.string.spec_coolant_quality),
+                        value = coolant.qualityCentiPercent?.let { "%.2f %".format(it / 100.0) } ?: notAvailable,
+                    )
+                    SensorMetricCard(
+                        label = stringResource(Res.string.sensor_conductivity),
+                        value = coolant.conductivityNanoSiemensPerCm?.let { "%.3f µS/cm".format(it / 1000.0) } ?: notAvailable,
+                    )
+                }
+            }
+
             ChannelSelectorSection(
                 title = stringResource(Res.string.temperature_probes_header),
                 trailing =

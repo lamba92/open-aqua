@@ -91,10 +91,11 @@ sealed interface CoolingChannelTelemetry {
      * @property channel Zero-based channel index.
      * @property kind Functional role.
      * @property rpm Measured rotational speed in revolutions per minute.
-     * @property powerWatts Estimated power dissipation in Watts.
+     * @property powerWatts Estimated power dissipation in Watts, if available.
      * @property voltageVolts Output voltage in Volts.
-     * @property currentAmps Output current in Amperes.
-     * @property pwmPercent Commanded PWM duty cycle percentage (0..100%).
+     * @property currentAmps Output current in Amperes, if available.
+     * @property pwmPercent Commanded PWM duty cycle percentage (0..100%), if available.
+     * @property outputPercent Device-reported output level (0..100%) for controllers with a separate output metric.
      */
     @Serializable
     @SerialName("connected")
@@ -102,10 +103,11 @@ sealed interface CoolingChannelTelemetry {
         override val channel: Int,
         override val kind: CoolingChannelKind = CoolingChannelKind.FAN,
         val rpm: Int,
-        val powerWatts: Double,
+        val powerWatts: Double?,
         val voltageVolts: Double,
-        val currentAmps: Double,
-        val pwmPercent: Double,
+        val currentAmps: Double?,
+        val pwmPercent: Double?,
+        val outputPercent: Double? = null,
     ) : CoolingChannelTelemetry
 
     /**
@@ -134,6 +136,13 @@ data class DisplayTelemetry(
     val orientationDegrees: Int = 0,
 )
 
+/** Coolant quality in centi-percent and electrical conductivity in nS/cm. */
+@Serializable
+data class CoolantQualityTelemetry(
+    val qualityCentiPercent: Int?,
+    val conductivityNanoSiemensPerCm: Int?,
+)
+
 /**
  * Aggregated live telemetry snapshot read from a device's status report.
  *
@@ -141,6 +150,7 @@ data class DisplayTelemetry(
  * @property sensors Telemetry for all physical, integrated, and virtual temperature sensors.
  * @property flowRateDlH Monitored coolant flow rate in deciliters per hour (dL/h, divide by 10 for L/h).
  * @property display Telemetry from the device display panel, if supported.
+ * @property coolantQuality Coolant quality and conductivity, if supported.
  */
 @Serializable
 data class DeviceTelemetry(
@@ -148,4 +158,5 @@ data class DeviceTelemetry(
     val sensors: List<SensorTelemetry> = emptyList(),
     val flowRateDlH: FeatureState<Int> = FeatureState.Unsupported,
     val display: FeatureState<DisplayTelemetry> = FeatureState.Unsupported,
+    val coolantQuality: CoolantQualityTelemetry? = null,
 )

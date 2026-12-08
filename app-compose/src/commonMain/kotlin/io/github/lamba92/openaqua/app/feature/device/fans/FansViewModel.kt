@@ -4,6 +4,7 @@ import io.github.lamba92.openaqua.app.coroutine.CoroutineScopeProvider
 import io.github.lamba92.openaqua.app.coroutine.LoggingScope
 import io.github.lamba92.openaqua.app.coroutine.getScope
 import io.github.lamba92.openaqua.app.coroutine.logger
+import io.github.lamba92.openaqua.app.feature.device.common.FanItem
 import io.github.lamba92.openaqua.app.feature.device.common.toPwmFanItems
 import io.github.lamba92.openaqua.app.feature.device.common.toSensorItems
 import io.github.lamba92.openaqua.app.model.DeviceStoredData
@@ -16,6 +17,7 @@ import io.github.lamba92.openaqua.app.repository.resolveFeedSourceValue
 import io.github.lamba92.openaqua.model.device.CurveMath
 import io.github.lamba92.openaqua.model.device.DeviceId
 import io.github.lamba92.openaqua.model.device.FlashConfigRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +80,12 @@ class FansViewModel(
                     }
 
                     is DeviceState.Aqua.Ready -> {
-                        val fans = deviceState.telemetry.fans.toPwmFanItems(deviceState.config.fans, preferences.storedData)
+                        val fans =
+                            deviceState.telemetry.fans.toPwmFanItems(
+                                deviceState.descriptor,
+                                deviceState.config.fans,
+                                preferences.storedData,
+                            )
                         val sensors =
                             deviceState.telemetry.sensors.toSensorItems(
                                 offsets = deviceState.config.sensorOffsets,
@@ -140,7 +147,8 @@ class FansViewModel(
                 }
 
                 is CurveStudioEvent -> {
-                    updateSelectedFanDraft { currentDraft, channel ->
+                    updateSelectedFanDraft { currentDraft, fan ->
+                        val channel = fan.channel
                         when (event) {
                             is CurveStudioEvent.ChangeMode -> {
                                 when (event.mode) {
@@ -148,6 +156,10 @@ class FansViewModel(
                                         when {
                                             currentDraft is FanDraft.Fixed -> {
                                                 currentDraft.copy(limits = currentDraft.limits)
+                                            }
+
+                                            fan.isPresetControlled -> {
+                                                fan.toInitialDraft(defaultSensorIndex = 0)
                                             }
 
                                             else -> {
@@ -328,7 +340,11 @@ class FansViewModel(
 
                 is FansUiEvent.RequestFlash -> {
                     state.update { current ->
-                        if (current is FansUiState.Ready) current.copy(flashDialogState = FlashDialogState.Shown) else current
+                        if (current is FansUiState.Ready && current.pendingFans.isNotEmpty()) {
+                            current.copy(flashDialogState = FlashDialogState.Shown)
+                        } else {
+                            current
+                        }
                     }
                 }
 
@@ -344,7 +360,7 @@ class FansViewModel(
 
                 is FansUiEvent.ConfirmFlash -> {
                     val currentState = state.value as? FansUiState.Ready ?: return@launch
-                    if (currentState.flashDialogState is FlashDialogState.Flashing) return@launch
+                    if (currentState.flashDialogState !is FlashDialogState.Shown) return@launch
                     val pending = currentState.pendingFans
                     if (pending.isEmpty()) {
                         state.update { if (it is FansUiState.Ready) it.copy(flashDialogState = FlashDialogState.NotShown) else it }
@@ -358,6 +374,7 @@ class FansViewModel(
 
                     viewModelScope.launch {
                         var success = false
+                        var failure: FlashDialogState.Failed? = null
                         try {
                             logger.i { "Flashing fan configuration for device '$deviceId' (channels: ${updates.keys})..." }
                             val initialConfig = (cacheService.getAquaDeviceStateFlow(deviceId).first() as? DeviceState.Aqua.Ready)?.config
@@ -376,13 +393,18 @@ class FansViewModel(
                             }
                             logger.i { "Flashed configuration active and verified for device '$deviceId'" }
                             success = true
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logger.e(e) { "Fan settings could not be saved for device '$deviceId'" }
+                            failure = FlashDialogState.Failed(e.message)
                         } finally {
                             state.update { current ->
                                 when (current) {
                                     is FansUiState.Ready -> {
                                         current.copy(
                                             fanDrafts = if (success) current.fanDrafts - updates.keys else current.fanDrafts,
-                                            flashDialogState = FlashDialogState.NotShown,
+                                            flashDialogState = failure ?: FlashDialogState.NotShown,
                                         )
                                     }
 
@@ -397,18 +419,15 @@ class FansViewModel(
             }
         }
 
-    private fun updateSelectedFanDraft(block: (FanDraft, channel: Int) -> FanDraft) {
+    private fun updateSelectedFanDraft(block: (FanDraft, FanItem) -> FanDraft) {
         state.update { current ->
             if (current is FansUiState.Ready) {
                 val channel = current.selectedFanChannel
                 val fan = current.fans.firstOrNull { it.channel == channel }
+                if (fan?.isConfigurable != true) return@update current
                 val defaultSensor = current.sensors.firstOrNull()?.channel ?: 0
-                val existing =
-                    current.fanDrafts[channel] ?: fan?.config.toInitialDraft(
-                        channel = channel,
-                        defaultSensorIndex = defaultSensor,
-                    )
-                val updated = block(existing, channel)
+                val existing = current.fanDrafts[channel] ?: fan.toInitialDraft(defaultSensorIndex = defaultSensor)
+                val updated = block(existing, fan)
                 current.copy(fanDrafts = current.fanDrafts + (channel to updated))
             } else {
                 current

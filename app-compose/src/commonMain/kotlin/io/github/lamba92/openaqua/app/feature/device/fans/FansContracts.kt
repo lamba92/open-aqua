@@ -4,6 +4,7 @@ import io.github.lamba92.openaqua.app.feature.device.common.ChannelName
 import io.github.lamba92.openaqua.app.feature.device.common.FanItem
 import io.github.lamba92.openaqua.app.feature.device.common.SensorItem
 import io.github.lamba92.openaqua.model.device.AutoCurveFanConfig
+import io.github.lamba92.openaqua.model.device.CoolingChannelTelemetry
 import io.github.lamba92.openaqua.model.device.CopyFanConfig
 import io.github.lamba92.openaqua.model.device.CurveFanConfig
 import io.github.lamba92.openaqua.model.device.CurveMath
@@ -11,6 +12,7 @@ import io.github.lamba92.openaqua.model.device.FanChannelConfig
 import io.github.lamba92.openaqua.model.device.FanLimits
 import io.github.lamba92.openaqua.model.device.FixedFanConfig
 import io.github.lamba92.openaqua.model.device.TargetTempFanConfig
+import io.github.lamba92.openaqua.model.device.forAquaeroDirectOutput
 
 enum class CurveMode {
     FIXED,
@@ -25,6 +27,10 @@ sealed interface FlashDialogState {
     data object Shown : FlashDialogState
 
     data object Flashing : FlashDialogState
+
+    data class Failed(
+        val message: String?,
+    ) : FlashDialogState
 }
 
 sealed interface FanDraft {
@@ -195,6 +201,16 @@ fun FanChannelConfig?.toInitialDraft(
         }
     }
 
+fun FanItem.toInitialDraft(defaultSensorIndex: Int): FanDraft {
+    if (!isPresetControlled) return config.toInitialDraft(channel, defaultSensorIndex)
+
+    val power =
+        (telemetry as? CoolingChannelTelemetry.Connected)?.outputPercent
+            ?: (config as? FixedFanConfig)?.powerPercent
+            ?: config.limits.minPowerPercent
+    return FanDraft.Fixed(channel, power, config.limits)
+}
+
 sealed interface FansUiState {
     data object Loading : FansUiState
 
@@ -208,17 +224,29 @@ sealed interface FansUiState {
         val hideDisconnectedSensors: Boolean = false,
     ) : FansUiState {
         fun isFanModified(fan: FanItem): Boolean {
-            val draft = fanDrafts[fan.channel] ?: return false
-            return draft.toFanChannelConfig(fans, fanDrafts) != fan.config
+            val draft = fanDrafts[fan.channel]
+            return pendingConfig(fan) != null ||
+                (fan.isPresetControlled && draft != null && draft !is FanDraft.Fixed)
         }
 
         val pendingFans: List<Pair<FanItem, FanChannelConfig>>
-            get() =
-                fans.mapNotNull { fan ->
-                    val draft = fanDrafts[fan.channel] ?: return@mapNotNull null
-                    val target = draft.toFanChannelConfig(fans, fanDrafts)
-                    if (target != fan.config) fan to target else null
-                }
+            get() = fans.mapNotNull { fan -> pendingConfig(fan)?.let { fan to it } }
+
+        private fun pendingConfig(fan: FanItem): FanChannelConfig? {
+            if (!fan.isConfigurable) return null
+            val draft = fanDrafts[fan.channel] ?: return null
+            if (fan.isPresetControlled) {
+                if (draft !is FanDraft.Fixed) return null
+                val output =
+                    FixedFanConfig(
+                        channel = fan.channel,
+                        powerPercent = draft.powerPercent,
+                        limits = fan.config.limits.forAquaeroDirectOutput(),
+                    )
+                return output.takeIf { it != fan.config }
+            }
+            return draft.toFanChannelConfig(fans, fanDrafts).takeIf { it != fan.config }
+        }
     }
 }
 
