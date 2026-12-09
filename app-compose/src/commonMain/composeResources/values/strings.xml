@@ -468,4 +468,23 @@
     <string name="host_fan_restoring">Restoring...</string>
     <string name="host_fan_action_apply">Apply Changes</string>
     <string name="host_fan_action_apply_all">Apply All (%d)</string>
+    <string name="flow_sensor_header">FLOW SENSOR</string>
+    <string name="flow_sensor_name">Flow Sensor</string>
+    <string name="flow_sensor_pin">FLOW</string>
+    <string name="flow_rate_value">%1$s L/h</string>
+    <string name="flow_rate_short_none">-- L/h</string>
+    <string name="flow_rate_no_flow">No flow / disconnected</string>
+    <string name="metric_live_flow">Live Flow Rate</string>
+    <string name="metric_flow_calibration">Impulse Calibration</string>
+    <string name="metric_flow_input_type">Input Type</string>
+    <string name="flow_input_impulse">Impulse Meter</string>
+    <string name="flow_input_direct">Direct Reading</string>
+    <string name="flow_pulses_value">%1$s pulses/L</string>
+    <string name="flow_pulses_unset">Not set</string>
+    <string name="flow_pulses_suffix">pulses/L</string>
+    <string name="flow_calibration_title">Flow Meter Impulse Calibration</string>
+    <string name="flow_calibration_desc">Number of impulses your flow meter emits per liter of coolant, stored in the device microcontroller. Take the value from your flow meter\'s datasheet.</string>
+    <string name="flow_calibration_range">Allowed range: 1 – 65535 pulses/L</string>
+    <string name="flow_calibration_flash">Flash Calibration to Device</string>
+    <string name="flow_calibration_unsupported">This device reports flow directly; impulse calibration is not configurable.</string>
 </resources>

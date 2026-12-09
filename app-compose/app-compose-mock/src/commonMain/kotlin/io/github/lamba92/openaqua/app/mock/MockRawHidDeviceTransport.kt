@@ -241,7 +241,7 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
                 // Flow sensor
                 val flowCap = desc.findCapability<DeviceCapability.FlowSensor>()
                 if (flowCap != null && report.size >= flowCap.statusOffset + 2) {
-                    val flowVal = 1690 // 169.0 dL/h
+                    val flowVal = 1690 // 1690 dL/h = 169.0 L/h
                     report[flowCap.statusOffset] = (flowVal shr 8).toUByte()
                     report[flowCap.statusOffset + 1] = (flowVal and 0xFF).toUByte()
                 }

@@ -4,6 +4,7 @@ import io.github.lamba92.openaqua.app.feature.device.common.ChannelName
 import io.github.lamba92.openaqua.app.feature.device.common.SensorItem
 import io.github.lamba92.openaqua.app.feature.device.sensors.AquaDeviceOption
 import io.github.lamba92.openaqua.app.feature.device.sensors.DeviceSensorOption
+import io.github.lamba92.openaqua.app.feature.device.sensors.FlowSensorItem
 import io.github.lamba92.openaqua.app.feature.device.sensors.HostSensorOption
 import io.github.lamba92.openaqua.app.feature.device.sensors.SensorsUiState
 import io.github.lamba92.openaqua.app.model.SensorTargetType
@@ -119,10 +120,18 @@ val mockHostSensors =
         ),
     )
 
+val mockOctoFlowSensor =
+    FlowSensorItem(
+        rateDlH = 1420,
+        pulsesPerLiter = 169,
+        isCalibratable = true,
+    )
+
 val mockOctoSensorsUiState =
     SensorsUiState.Ready(
         sensors = mockOctoSensors,
         selectedSensorChannel = 0,
+        flowSensor = mockOctoFlowSensor,
         availableHostSensors = mockHostSensors,
         availableAquaDevices =
             listOf(
@@ -146,6 +155,7 @@ val mockOctoVirtualSensorFeedingUiState =
     SensorsUiState.Ready(
         sensors = mockOctoSensors + mockOctoVirtualSensors,
         selectedSensorChannel = 4,
+        flowSensor = mockOctoFlowSensor,
         availableHostSensors = mockHostSensors,
         availableAquaDevices =
             listOf(
