@@ -62,6 +62,7 @@ fun ConfirmationDialog(
     width: Dp = 440.dp,
     height: Dp? = null,
     maxHeight: Dp? = null,
+    confirmEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
     val dismissFocusRequester = remember { FocusRequester() }
@@ -181,7 +182,7 @@ fun ConfirmationDialog(
                 OpenAquaButton(
                     text = confirmText,
                     onClick = onConfirm,
-                    enabled = enabled,
+                    enabled = enabled && confirmEnabled,
                     isLoading = isLoading,
                     loadingText = loadingText,
                     containerColor = resolvedConfirmContainerColor,

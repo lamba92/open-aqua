@@ -90,6 +90,7 @@
     <string name="fan_disconnected">Desconectado</string>
     <string name="fan_pwm_value">%1$s%</string>
     <string name="flash_dialog_error">No se pudieron guardar los ajustes del ventilador</string>
+    <string name="flash_dialog_error_message">Los cambios se conservan como borrador. Cierra este cuadro de diálogo y vuelve a intentarlo.</string>
     <string name="fan_read_only_notice">OpenAqua solo permite supervisar este canal por ahora.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>

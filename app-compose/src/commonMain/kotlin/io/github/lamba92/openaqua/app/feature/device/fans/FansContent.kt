@@ -31,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.lamba92.openaqua.app.di.rememberViewModel
 import io.github.lamba92.openaqua.app.feature.device.common.DeviceLoadingContent
 import io.github.lamba92.openaqua.app.feature.device.common.FanItem
@@ -106,6 +104,7 @@ import open_aqua.app_compose.generated.resources.flash_dialog_cancel_btn
 import open_aqua.app_compose.generated.resources.flash_dialog_confirm_btn
 import open_aqua.app_compose.generated.resources.flash_dialog_desc
 import open_aqua.app_compose.generated.resources.flash_dialog_error
+import open_aqua.app_compose.generated.resources.flash_dialog_error_message
 import open_aqua.app_compose.generated.resources.flash_dialog_title
 import open_aqua.app_compose.generated.resources.ic_edit
 import open_aqua.app_compose.generated.resources.ic_fan
@@ -251,36 +250,37 @@ fun FansContent(
 
     if (state.flashDialogState !is FlashDialogState.NotShown) {
         val isFlashing = state.flashDialogState is FlashDialogState.Flashing
-        val failure = state.flashDialogState as? FlashDialogState.Failed
+        val hasFailed = state.flashDialogState is FlashDialogState.Failed
         val colors = OpenAquaTheme.colors
+        val metrics = OpenAquaTheme.metrics
         val description =
             when {
-                failure != null -> failure.message ?: stringResource(Res.string.flash_dialog_error)
+                hasFailed -> stringResource(Res.string.flash_dialog_error_message)
                 state.pendingFans.any { (fan, _) -> fan.isPresetControlled } -> null
                 else -> stringResource(Res.string.flash_dialog_desc)
             }
 
         ConfirmationDialog(
-            title = stringResource(if (failure == null) Res.string.flash_dialog_title else Res.string.flash_dialog_error),
+            title = stringResource(if (hasFailed) Res.string.flash_dialog_error else Res.string.flash_dialog_title),
             confirmText = stringResource(Res.string.flash_dialog_confirm_btn),
             dismissText = stringResource(Res.string.flash_dialog_cancel_btn),
             isLoading = isFlashing,
-            enabled = failure == null,
             loadingText = stringResource(Res.string.curve_action_flashing),
             onConfirm = { onEvent(FansUiEvent.ConfirmFlash) },
             onDismiss = { onEvent(FansUiEvent.DismissFlashDialog) },
-            width = 680.dp,
-            maxHeight = 560.dp,
+            width = metrics.wideDialogWidth,
+            maxHeight = metrics.wideDialogMaxHeight,
+            confirmEnabled = !hasFailed,
             content = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(metrics.spacingSm),
                 ) {
                     if (description != null) {
                         Text(
                             text = description,
                             color = colors.textSecondary,
-                            fontSize = 15.sp,
+                            fontSize = metrics.fontSizeLg,
                         )
                     }
                     state.pendingFans.forEach { (fan, targetConfig) ->
@@ -706,41 +706,41 @@ private fun PendingFanDiffCard(
                 .clip(RoundedCornerShape(metrics.radiusSmall))
                 .background(colors.surfaceLowest)
                 .border(metrics.strokeThin, colors.borderOutline, RoundedCornerShape(metrics.radiusSmall))
-                .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(metrics.spacingMd),
+        verticalArrangement = Arrangement.spacedBy(metrics.spacingXs),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(metrics.spacingSm),
         ) {
             Icon(
                 painter = icon,
                 contentDescription = null,
                 tint = colors.primaryBright,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(metrics.iconSm),
             )
             Text(
                 text = fanName,
                 color = colors.textPrimary,
-                fontSize = 15.sp,
+                fontSize = metrics.fontSizeLg,
                 fontWeight = FontWeight.Bold,
             )
             if (limitsModified) {
                 Box(
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(metrics.radiusXs))
                             .background(colors.surfaceHigh)
-                            .border(metrics.strokeThin, colors.primaryBright, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .border(metrics.strokeThin, colors.primaryBright, RoundedCornerShape(metrics.radiusXs))
+                            .padding(horizontal = metrics.spacingXs, vertical = metrics.spacingXs),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = stringResource(Res.string.fan_limits_badge_modified),
                         color = colors.primaryBright,
-                        fontSize = 11.sp,
+                        fontSize = metrics.fontSizeXs,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 12.sp,
+                        lineHeight = metrics.lineHeightXs,
                     )
                 }
             }
@@ -749,16 +749,16 @@ private fun PendingFanDiffCard(
         Text(
             text = summary,
             color = colors.textMuted,
-            fontSize = 13.sp,
+            fontSize = metrics.fontSizeSm,
             fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
-            modifier = Modifier.padding(start = 24.dp),
+            modifier = Modifier.padding(start = metrics.iconSm + metrics.spacingSm),
             softWrap = true,
         )
 
         if (limitsModified) {
             HorizontalDivider(
-                color = colors.borderOutline.copy(alpha = 0.5f),
-                modifier = Modifier.padding(start = 24.dp),
+                color = colors.borderOutline,
+                modifier = Modifier.padding(start = metrics.iconSm + metrics.spacingSm),
             )
 
             val minPowerText =
@@ -817,20 +817,20 @@ private fun PendingFanDiffCard(
                 }
 
             Column(
-                modifier = Modifier.padding(start = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(start = metrics.iconSm + metrics.spacingSm),
+                verticalArrangement = Arrangement.spacedBy(metrics.spacingXs),
             ) {
                 Text(
                     text = limitsPowerSummary,
                     color = colors.primaryBright,
-                    fontSize = 12.sp,
+                    fontSize = metrics.fontSizeSm,
                     fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
                     softWrap = true,
                 )
                 Text(
                     text = limitsSafetySummary,
                     color = colors.primaryBright,
-                    fontSize = 12.sp,
+                    fontSize = metrics.fontSizeSm,
                     fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
                     softWrap = true,
                 )

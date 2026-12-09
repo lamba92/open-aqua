@@ -28,6 +28,7 @@ val MOCK_SUPPORTED_DEVICE_TYPES: List<DeviceType> =
         DeviceType.QUADRO,
         DeviceType.D5_NEXT,
         DeviceType.FARBWERK_360,
+        DeviceType.AQUAERO,
     )
 
 val MOCK_RAW_HID_DEVICES: List<RawHidDevice> =
@@ -79,7 +80,7 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
                     val defaultFans =
                         fansCap
                             ?.channels
-                            ?.filterIsInstance<FanChannelDescriptor.WithLimits>()
+                            ?.filter { it is FanChannelDescriptor.WithLimits || it is FanChannelDescriptor.PresetControlled }
                             ?.associate { fan ->
                                 fan.channel to FixedFanConfig(channel = fan.channel, powerPercent = 50.0)
                             } ?: emptyMap()
@@ -102,11 +103,19 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
                             sensorOffsets = defaultOffsets,
                             flowPulsesPerLiter = flowPulses,
                         )
-                    ConfigWriter.prepareFlashReports(
-                        report = initial,
-                        descriptor = desc,
-                        request = request,
-                    )[0]
+                    val preparedReports =
+                        ConfigWriter.prepareFlashReports(
+                            report = initial,
+                            descriptor = desc,
+                            request = request,
+                        )
+                    val configReport = preparedReports.first()
+                    val presetChannels = fansCap?.channels?.filterIsInstance<FanChannelDescriptor.PresetControlled>().orEmpty()
+                    // Leave the fourth aquaero channel in RPM mode to exercise a rejected preset write.
+                    presetChannels.lastOrNull()?.let { fan ->
+                        configReport[fan.ctrlOffset + 0x0F] = 1u
+                    }
+                    configReport
                 } else {
                     initial
                 }
@@ -118,7 +127,10 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
         report: UByteArray,
     ) {
         checkDeviceAccessible(device)
-        reports[device.id] = report.copyOf()
+        val protocol = DeviceRegistry.findByProductId(device.productId)?.protocol as? DeviceProtocol.Flashable
+        if (report.firstOrNull()?.toInt() == protocol?.configReportId) {
+            reports[device.id] = report.copyOf()
+        }
     }
 
     override fun writeOutputReport(
@@ -198,7 +210,7 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
                     fansCap.channels.forEach { fan ->
                         val offset = fan.statusOffset
                         val layout = fansCap.telemetryLayout
-                        if (report.size >= offset + 14) {
+                        if (offset in report.indices) {
                             val fanConfig = currentConfig?.fans?.find { it.channel == fan.channel }
                             val pwmPercent =
                                 when (fanConfig) {
@@ -227,6 +239,7 @@ object MockRawHidDeviceTransport : RawHidDeviceTransport {
                             }
 
                             layout.pwmOffset?.let { writeU16(it, rawPwm) }
+                            layout.outputPercentOffset?.let { writeU16(it, rawPwm) }
                             writeU16(layout.voltageOffset, rawVoltage)
                             writeU16(layout.currentOffset, rawCurrent)
                             writeU16(layout.powerOffset, rawPower)

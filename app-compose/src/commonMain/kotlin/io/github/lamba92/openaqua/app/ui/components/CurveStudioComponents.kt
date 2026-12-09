@@ -158,7 +158,7 @@ fun CurveStudioContainer(
             modePills()
         }
 
-        HorizontalDivider(color = colors.borderOutline.copy(alpha = 0.5f))
+        HorizontalDivider(color = colors.borderOutline)
 
         content()
     }
@@ -185,13 +185,13 @@ fun CurveModePill(
                 .background(containerColor)
                 .border(metrics.strokeThin, borderColor, shape)
                 .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = metrics.spacingMd, vertical = metrics.spacingXs),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             color = textColor,
-            fontSize = 12.sp,
+            fontSize = metrics.fontSizeSm,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
         )
@@ -219,19 +219,19 @@ fun FixedModeControls(
         ) {
             Column(
                 modifier = Modifier.weight(1f).padding(end = metrics.spacingSm),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(metrics.spacingXs),
             ) {
                 Text(
                     text = stringResource(Res.string.curve_fixed_power),
                     color = colors.textPrimary,
-                    fontSize = 13.sp,
+                    fontSize = metrics.fontSizeSm,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (showDescription) {
                     Text(
                         text = stringResource(Res.string.curve_fixed_power_desc),
                         color = colors.textMuted,
-                        fontSize = 11.sp,
+                        fontSize = metrics.fontSizeXs,
                     )
                 }
             }
@@ -266,7 +266,7 @@ private fun FixedPercentField(
     val style =
         TextStyle(
             color = colors.primaryBright,
-            fontSize = 14.sp,
+            fontSize = metrics.fontSizeMd,
             fontWeight = FontWeight.Bold,
             fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
             textAlign = TextAlign.End,
@@ -287,7 +287,7 @@ private fun FixedPercentField(
                     } else {
                         Modifier
                     },
-                ).padding(horizontal = 12.dp, vertical = 5.dp),
+                ).padding(horizontal = metrics.spacingMd, vertical = metrics.spacingXs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (value == null) {
@@ -312,7 +312,7 @@ private fun FixedPercentField(
                 },
                 modifier =
                     Modifier
-                        .width(30.dp)
+                        .width(metrics.iconXl)
                         .focusRequester(focusRequester)
                         .onFocusChanged {
                             if (it.isFocused) {

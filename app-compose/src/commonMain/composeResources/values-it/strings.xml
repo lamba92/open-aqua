@@ -90,6 +90,7 @@
     <string name="fan_disconnected">Disconnesso</string>
     <string name="fan_pwm_value">%1$s%</string>
     <string name="flash_dialog_error">Impossibile salvare le impostazioni della ventola</string>
+    <string name="flash_dialog_error_message">Le modifiche sono conservate come bozza. Chiudi questa finestra e riprova.</string>
     <string name="fan_read_only_notice">Al momento OpenAqua consente solo il monitoraggio di questo canale.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>

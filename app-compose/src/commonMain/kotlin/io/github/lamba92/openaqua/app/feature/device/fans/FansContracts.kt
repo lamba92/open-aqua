@@ -28,9 +28,7 @@ sealed interface FlashDialogState {
 
     data object Flashing : FlashDialogState
 
-    data class Failed(
-        val message: String?,
-    ) : FlashDialogState
+    data object Failed : FlashDialogState
 }
 
 sealed interface FanDraft {

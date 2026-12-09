@@ -602,6 +602,8 @@ data class AppMetrics(
     val fontSizeXxl: TextUnit = tokens.fontXxl,
     val lineHeightXxl: TextUnit = tokens.lineHeightXxl,
     // Component Metrics
+    val wideDialogWidth: Dp = 680.dp,
+    val wideDialogMaxHeight: Dp = 560.dp,
     val channelSelectionTile: ChannelSelectionTileMetrics = ChannelSelectionTileMetrics.fromTokens(tokens),
     val squareSelectionButton: ChannelSelectionTileMetrics = channelSelectionTile,
     val metricCard: MetricCardMetrics = MetricCardMetrics.fromTokens(tokens),

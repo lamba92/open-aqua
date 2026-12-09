@@ -90,6 +90,7 @@
     <string name="fan_disconnected">Getrennt</string>
     <string name="fan_pwm_value">%1$s%</string>
     <string name="flash_dialog_error">Lüftereinstellungen konnten nicht gespeichert werden</string>
+    <string name="flash_dialog_error_message">Ihre Änderungen bleiben als Entwurf erhalten. Schließen Sie dieses Fenster und versuchen Sie es erneut.</string>
     <string name="fan_read_only_notice">Für diesen Kanal ist in OpenAqua derzeit nur die Überwachung verfügbar.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>
