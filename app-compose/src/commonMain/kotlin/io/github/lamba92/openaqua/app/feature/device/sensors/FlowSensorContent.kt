@@ -27,8 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.lamba92.openaqua.app.theme.CoolantTeal
 import io.github.lamba92.openaqua.app.theme.OpenAquaTheme
 import io.github.lamba92.openaqua.app.ui.components.ChannelDetailHeader
@@ -183,7 +181,7 @@ fun FlowSensorDetail(
             Text(
                 text = stringResource(Res.string.flow_calibration_unsupported),
                 color = colors.textMuted,
-                fontSize = 12.sp,
+                fontSize = metrics.fontSizeSm,
             )
         }
     }
@@ -224,7 +222,7 @@ fun FlowPulsesCalibrationCard(
         Text(
             text = stringResource(Res.string.flow_calibration_desc),
             color = colors.textMuted,
-            fontSize = 12.sp,
+            fontSize = metrics.fontSizeSm,
         )
 
         Row(
@@ -243,7 +241,7 @@ fun FlowPulsesCalibrationCard(
                         textInput = sanitized
                         sanitized.toIntOrNull()?.let(onPulsesChange)
                     },
-                    modifier = Modifier.width(170.dp),
+                    modifier = Modifier.width(metrics.metricCard.width),
                     singleLine = true,
                     isError = isOutOfRange,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -251,7 +249,7 @@ fun FlowPulsesCalibrationCard(
                         Text(
                             text = stringResource(Res.string.flow_pulses_suffix),
                             color = colors.textMuted,
-                            fontSize = 12.sp,
+                            fontSize = metrics.fontSizeSm,
                             fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
                         )
                     },
@@ -283,12 +281,12 @@ fun FlowPulsesCalibrationCard(
                                         (base + step).coerceIn(FlowSensorItem.PULSES_RANGE.first, FlowSensorItem.PULSES_RANGE.last)
                                     onPulsesChange(next)
                                     textInput = next.toString()
-                                }.padding(horizontal = 8.dp, vertical = 7.dp),
+                                }.padding(metrics.spacingSm),
                     ) {
                         Text(
                             text = if (step > 0) "+$step" else step.toString(),
                             color = colors.textPrimary,
-                            fontSize = 11.sp,
+                            fontSize = metrics.fontSizeXs,
                             fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
                         )
                     }
@@ -321,7 +319,7 @@ fun FlowPulsesCalibrationCard(
         Text(
             text = stringResource(Res.string.flow_calibration_range),
             color = if (isOutOfRange) colors.statusCritical else colors.textMuted,
-            fontSize = 11.sp,
+            fontSize = metrics.fontSizeXs,
             fontFamily = OpenAquaTheme.typography.monospaceFontFamily,
         )
     }

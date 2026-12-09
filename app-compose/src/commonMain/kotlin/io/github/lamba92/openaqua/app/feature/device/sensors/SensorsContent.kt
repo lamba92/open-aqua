@@ -412,12 +412,12 @@ internal fun CardHeaderTitle(
             painter = icon,
             contentDescription = null,
             tint = colors.primaryBright,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(metrics.iconMd),
         )
         Text(
             text = title,
             color = colors.textPrimary,
-            fontSize = 14.sp,
+            fontSize = metrics.fontSizeMd,
             fontWeight = FontWeight.Bold,
         )
     }
