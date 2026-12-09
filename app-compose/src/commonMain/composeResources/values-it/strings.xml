@@ -62,6 +62,8 @@
     <string name="spec_display_oled">Display OLED</string>
     <string name="spec_display_lcd">Display LCD</string>
     <string name="spec_display_subtitle">Schermo hardware</string>
+    <string name="sensor_coolant_header">Liquido refrigerante</string>
+    <string name="sensor_conductivity">Conduttività</string>
     <string name="spec_coolant_quality">Qualità liquido</string>
     <string name="spec_coolant_quality_supported">Supportato</string>
     <string name="spec_coolant_quality_subtitle">Sonda di conduttività</string>
@@ -87,10 +89,13 @@
     <string name="fan_rpm_short_disconnected">-- RPM</string>
     <string name="fan_disconnected">Disconnesso</string>
     <string name="fan_pwm_value">%1$s%</string>
+    <string name="flash_dialog_error">Impossibile salvare le impostazioni della ventola</string>
+    <string name="fan_read_only_notice">Al momento OpenAqua consente solo il monitoraggio di questo canale.</string>
     <string name="fan_voltage_value">%1$s V</string>
     <string name="fan_current_value">%1$s A</string>
     <string name="fan_power_value">%1$s W</string>
     <string name="metric_speed">Velocità</string>
+    <string name="metric_output_level">Livello di uscita</string>
     <string name="metric_pwm_duty">Duty cycle PWM</string>
     <string name="metric_voltage">Tensione</string>
     <string name="metric_current">Corrente</string>
@@ -327,6 +332,7 @@
     <string name="fan_limits_flash_hint">La scrittura salva i profili delle curve e i limiti hardware nella EEPROM del dispositivo.</string>
     <!-- Fan Diff Card Summaries -->
     <string name="fan_diff_summary_fixed">PWM fisso: %1$d%%</string>
+    <string name="fan_diff_summary_preset">Valore fisso: %1$d%</string>
     <string name="fan_diff_summary_auto_curve">Curva automatica • %1$s • %2$d°C - %3$d°C (%4$d%% - %5$d%%)</string>
     <string name="fan_diff_summary_custom_curve">Curva personalizzata • %1$s • %2$d punti</string>
     <string name="fan_diff_summary_target_temp">Temperatura target • %1$s • %2$s°C</string>
